@@ -19,3 +19,6 @@ firebase-debug.log
 .DS_Store
 Thumbs.db
 *.log
+
+# Directorios de empresas (datos personales): NUNCA subir al repositorio público
+directorios/
