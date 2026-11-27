@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para DISANO SALES.
+// Solo el usuario autorizado puede leer y escribir. Todo lo demás se deniega.
+// Antes de publicarlas, sustituye REEMPLAZAR_CON_TU_UID por el UID de tu usuario
+// (Consola Firebase > Authentication > Users > columna "User UID").
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esUsuarioAutorizado() {
+      return request.auth != null
+        && request.auth.uid in ['REEMPLAZAR_CON_TU_UID'];
+    }
+
+    match /{documento=**} {
+      allow read, write: if esUsuarioAutorizado();
+    }
+  }
+}

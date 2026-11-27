@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+
+# Variables de entorno con credenciales: NUNCA subir a GitHub
+.env
+.env.local
+.env.*.local
+
+# Firebase CLI
+.firebase/
+firebase-debug.log
+.firebaserc
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
