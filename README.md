@@ -3,6 +3,9 @@
 PWA comercial independiente para la actividad en DISANO. Optimizada para móviles Android.
 Ámbito geográfico: provincias de **Valencia** y **Castellón**.
 
+**App publicada:** https://damosor.github.io/disano-sales/
+(GitHub Pages, se publica sola en cada `push` a `main` si pasan las pruebas).
+
 ## Módulos
 
 | Módulo | Estado |

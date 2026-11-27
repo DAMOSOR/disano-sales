@@ -21,8 +21,9 @@ firebase.cmd deploy --only firestore:rules --project disano-sales
 Volver a generar `.env.local` (si se pierde): `firebase.cmd apps:sdkconfig WEB --project disano-sales`
 y copiar los seis valores en las variables de `.env.example`.
 
-Pendiente al publicar en GitHub Pages: añadir `TU_USUARIO.github.io` en
-Authentication → Settings → Dominios autorizados.
+Publicación: https://damosor.github.io/disano-sales/ (repositorio DAMOSOR/disano-sales).
+`damosor.github.io` ya está en los dominios autorizados de Authentication.
+Los seis `VITE_FIREBASE_*` están como *secrets* del repositorio (no en el código).
 
 ## 1. Probar en el ordenador
 
