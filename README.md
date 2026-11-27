@@ -51,8 +51,9 @@ docs/FIREBASE.md               Guía de configuración de Firebase
 ## Seguridad
 
 - Las credenciales de Firebase van en `.env.local` (ignorado por Git) y en los *secrets* de GitHub.
-- No existe pantalla de registro: las cuentas se crean solo desde la consola de Firebase.
-- Firestore solo permite acceso al UID autorizado (`firestore.rules`).
+- No existe pantalla de registro y el registro libre está desactivado en Firebase.
+- Firestore solo permite acceso al UID autorizado (`firestore.rules`, publicado con `firebase.json`).
+- Proyecto Firebase: `disano-sales`, Firestore en Madrid (`europe-southwest1`).
 
 ## Probar en Android
 

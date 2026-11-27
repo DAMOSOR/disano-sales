@@ -2,14 +2,15 @@ rules_version = '2';
 
 // Reglas de seguridad de Firestore para DISANO SALES.
 // Solo el usuario autorizado puede leer y escribir. Todo lo demás se deniega.
-// Antes de publicarlas, sustituye REEMPLAZAR_CON_TU_UID por el UID de tu usuario
-// (Consola Firebase > Authentication > Users > columna "User UID").
+// El UID identifica a la cuenta administradora (damosor). No es una contraseña
+// ni una clave: sin iniciar sesión con esa cuenta no sirve de nada.
+// Publicar: firebase deploy --only firestore:rules --project disano-sales
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function esUsuarioAutorizado() {
       return request.auth != null
-        && request.auth.uid in ['REEMPLAZAR_CON_TU_UID'];
+        && request.auth.uid in ['0vPH4RIo84XJB7WdyRCeKIRcWIF2'];
     }
 
     match /{documento=**} {

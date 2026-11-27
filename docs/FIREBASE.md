@@ -1,43 +1,30 @@
 # Configuración de Firebase y publicación
 
-## 1. Crear el proyecto Firebase (independiente)
+## Estado actual (configurado automáticamente con Firebase CLI)
 
-1. Entra en https://console.firebase.google.com con tu cuenta.
-2. **Agregar proyecto** → nombre: `disano-sales`. Google Analytics: no es necesario.
-3. No uses ni modifiques el proyecto de la aplicación de ofertas.
+| Elemento | Valor |
+| --- | --- |
+| Proyecto Firebase | `disano-sales` (independiente del de ofertas) |
+| App web | `DISANO SALES` |
+| Configuración local | `.env.local` generado automáticamente, ignorado por Git |
+| Authentication | Correo/contraseña activado. **Registro libre desactivado** (solo el administrador crea cuentas) |
+| Usuario administrador | Cuenta de damosor, creada sin contraseña; se elige con el correo de "restablecer contraseña" |
+| Firestore | Base `(default)` en `europe-southwest1` (Madrid). No se puede cambiar |
+| Reglas | `firestore.rules`: solo el UID del administrador lee y escribe. Todo lo demás se deniega |
 
-## 2. Registrar la app web
+Volver a publicar las reglas tras cambiarlas:
 
-1. En el proyecto: **Configuración del proyecto** (rueda dentada) → **Tus apps** → icono **Web `</>`**.
-2. Nombre: `DISANO SALES`. No marques Firebase Hosting (usamos GitHub Pages).
-3. Copia los valores de `firebaseConfig` que aparecen.
-4. En la carpeta del proyecto, copia `.env.example` como `.env.local` y rellena cada variable:
+```
+firebase.cmd deploy --only firestore:rules --project disano-sales
+```
 
-   | Variable | Valor de `firebaseConfig` |
-   | --- | --- |
-   | `VITE_FIREBASE_API_KEY` | `apiKey` |
-   | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-   | `VITE_FIREBASE_PROJECT_ID` | `projectId` |
-   | `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
-   | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
-   | `VITE_FIREBASE_APP_ID` | `appId` |
+Volver a generar `.env.local` (si se pierde): `firebase.cmd apps:sdkconfig WEB --project disano-sales`
+y copiar los seis valores en las variables de `.env.example`.
 
-## 3. Authentication
+Pendiente al publicar en GitHub Pages: añadir `TU_USUARIO.github.io` en
+Authentication → Settings → Dominios autorizados.
 
-1. **Authentication** → **Comenzar** → **Sign-in method** → activa **Correo electrónico/contraseña** (solo la primera opción).
-2. **Users** → **Agregar usuario**: tu email y una contraseña. La app no tiene pantalla de registro.
-3. Copia el **User UID** de ese usuario (lo necesitas en el paso 4).
-4. **Settings** → **Dominios autorizados**: añade `TU_USUARIO.github.io` (cuando publiques en GitHub Pages). `localhost` ya viene incluido.
-
-## 4. Firestore
-
-1. **Firestore Database** → **Crear base de datos**.
-2. Ubicación: `europe-southwest1 (Madrid)` o `eur3 (europe-west)`. **No se puede cambiar después.**
-3. Modo: **producción**.
-4. Pestaña **Reglas**: pega el contenido de `firestore.rules`, sustituye `REEMPLAZAR_CON_TU_UID` por tu UID y pulsa **Publicar**.
-   (En el repositorio el archivo se queda con el marcador, sin tu UID.)
-
-## 5. Probar en el ordenador
+## 1. Probar en el ordenador
 
 ```
 npm install
@@ -54,7 +41,7 @@ npm run build
 npm run preview
 ```
 
-## 6. Probar en Android
+## 2. Probar en Android
 
 **Opción A — misma red WiFi (rápida, sin instalar la PWA):**
 
