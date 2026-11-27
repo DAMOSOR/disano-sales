@@ -109,3 +109,167 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 }
 
 .error { color: var(--rojo); margin: 0; }
+
+/* ---------- Fase 2: Mapa ---------- */
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.contenido { display: flex; flex-direction: column; min-height: 0; }
+
+.mapa-pagina { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
+
+.mapa-buscador { position: relative; padding: 8px; background: #fff; border-bottom: 1px solid #ddd; z-index: 1001; }
+
+.mapa-buscador input {
+  width: 100%;
+  font-size: 17px;
+  padding: 12px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+}
+
+.mapa-resultados {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.mapa-resultados button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  font-size: 16px;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #eee;
+}
+
+.mapa-resultados button span { color: var(--gris); font-size: 14px; }
+
+.mapa-sin-resultados { padding: 12px; color: var(--gris); }
+
+.aviso-prueba {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: #7a4100;
+  background: #ffe8c2;
+}
+
+.mapa-contenedor { position: relative; flex: 1; min-height: 0; }
+
+.mapa-lienzo { position: absolute; inset: 0; }
+
+.mapa-botones {
+  position: absolute;
+  right: 10px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 1000;
+}
+
+.boton-mapa {
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--azul);
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 24px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.boton-mapa-principal { min-height: 56px; font-size: 17px; color: #fff; background: var(--azul); border-color: var(--azul); }
+
+.boton-mapa:disabled { opacity: 0.7; }
+
+.mapa-aviso {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  margin: 0;
+  padding: 12px;
+  color: #fff;
+  background: var(--rojo);
+  border-radius: 8px;
+  z-index: 1000;
+}
+
+/* Marcadores */
+.marcador {
+  background: var(--azul);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.marcador-prueba { background: #e07b00; }
+.marcador-activo { background: var(--rojo); transform-origin: center; outline: 3px solid rgba(176, 0, 32, 0.35); }
+
+/* Ficha de empresa */
+.ficha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 16px 16px;
+  background: #fff;
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
+  z-index: 1002;
+}
+
+.ficha-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ficha h2 { margin: 0; font-size: 19px; }
+
+.ficha-cerrar {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+  background: #f0f0f0;
+  border: none;
+  border-radius: 50%;
+}
+
+.etiqueta-prueba { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: #7a4100; }
+
+.ficha-datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0 14px; }
+.ficha-datos dt { color: var(--gris); }
+.ficha-datos dd { margin: 0; }
+.ficha-datos a { color: var(--azul); font-weight: 600; }
+
+.boton-enlace { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Ordenador: ficha como panel lateral */
+@media (min-width: 768px) {
+  .ficha { left: auto; top: 10px; right: 10px; bottom: auto; width: 360px; border-radius: 12px; }
+  .mapa-aviso { right: auto; max-width: 420px; left: 56px; }
+  .mapa-buscador input, .mapa-resultados { max-width: 480px; }
+}

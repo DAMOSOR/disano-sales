@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { firebaseConfigurado } from './firebase/config';
@@ -6,11 +7,22 @@ import { LoginPage } from './pages/LoginPage';
 import { ModuloPendiente } from './pages/ModuloPendiente';
 import { ConfigPendiente } from './pages/ConfigPendiente';
 
+// El mapa (Leaflet) se descarga aparte para que el inicio de la app sea más rápido.
+const MapaPage = lazy(() => import('./pages/MapaPage'));
+const cargandoMapa = <p className="nota pagina">Cargando mapa…</p>;
+
 export function Rutas() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route path="/mapa" element={<ModuloPendiente titulo="Mapa" />} />
+        <Route
+          path="/mapa"
+          element={
+            <Suspense fallback={cargandoMapa}>
+              <MapaPage />
+            </Suspense>
+          }
+        />
         <Route path="/empresas" element={<ModuloPendiente titulo="Empresas" />} />
         <Route path="/licitaciones" element={<ModuloPendiente titulo="Licitaciones" />} />
         <Route path="/seguimiento" element={<ModuloPendiente titulo="Seguimiento" />} />

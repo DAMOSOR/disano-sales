@@ -7,7 +7,7 @@ PWA comercial independiente para la actividad en DISANO. Optimizada para móvile
 
 | Módulo | Estado |
 | --- | --- |
-| Mapa | Pendiente (fase 2) |
+| Mapa | Fase 2 hecha (con empresas ficticias de prueba) |
 | Empresas | Pendiente |
 | Licitaciones | Pendiente |
 | Seguimiento | Pendiente |
@@ -47,6 +47,21 @@ docs/FIREBASE.md               Guía de configuración de Firebase
 | `npm test` | Ejecuta las pruebas |
 | `npm run build` | Comprueba tipos y genera `dist/` |
 | `npm run preview` | Sirve la versión compilada (para probar la PWA) |
+
+## Mapa (Fase 2)
+
+Código en `src/mapa/` y `src/pages/MapaPage.tsx`.
+
+- Leaflet 1.9 + teselas de OpenStreetMap. Se descarga aparte, solo al abrir el Mapa.
+- Vista inicial en la provincia de Valencia; botón «Valencia y Castellón» para ver ambas.
+- Botón «Mi ubicación» (GPS). Requiere https o localhost y permiso del navegador.
+- Buscador por nombre o municipio (sin distinguir tildes ni mayúsculas).
+- Marcadores agrupados (`leaflet.markercluster` 1.5.3) y ficha con dirección,
+  municipio, teléfono y botón «Abrir en Google Maps».
+- Empresas: `src/mapa/useEmpresasMapa.ts` es el único punto de origen de datos.
+  Hoy devuelve las 14 empresas **ficticias** de `src/mapa/datosPrueba.ts`
+  (nombre «PRUEBA …», marcador naranja, aviso «DATOS DE PRUEBA»). En la Fase 3 se
+  sustituirán por las empresas reales de Firestore.
 
 ## Seguridad
 

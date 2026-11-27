@@ -9,6 +9,9 @@ vi.mock('../auth/AuthContext', () => ({
   useAuth: () => ({ usuario: { email: 'prueba@ejemplo.com' }, cargando: false, entrar: vi.fn(), salir: vi.fn() }),
 }));
 
+// Leaflet necesita un navegador real; en estas pruebas de navegación se sustituye.
+vi.mock('../mapa/MapaLeaflet', () => ({ default: () => <div data-testid="mapa-simulado" /> }));
+
 describe('configuración Firebase', () => {
   it('detecta variables vacías', () => {
     expect(variablesFaltantes({ apiKey: 'x', appId: '', projectId: undefined })).toEqual(['appId', 'projectId']);
@@ -25,7 +28,7 @@ describe('mensajes de error de autenticación', () => {
 });
 
 describe('navegación móvil', () => {
-  it('muestra los cuatro módulos y redirige a Mapa por defecto', () => {
+  it('muestra los cuatro módulos y redirige a Mapa por defecto', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Rutas />
@@ -34,7 +37,10 @@ describe('navegación móvil', () => {
     for (const nombre of ['Mapa', 'Empresas', 'Licitaciones', 'Seguimiento']) {
       expect(screen.getByRole('link', { name: new RegExp(nombre) })).toBeInTheDocument();
     }
-    expect(screen.getByRole('heading', { name: 'Mapa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Mapa' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Mi ubicación/ })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Buscar empresa o municipio' })).toBeInTheDocument();
+    expect(screen.getByText(/DATOS DE PRUEBA/)).toBeInTheDocument();
   });
 
   it('abre el módulo Licitaciones', () => {
