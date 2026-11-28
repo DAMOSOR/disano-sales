@@ -261,3 +261,10 @@ describe('mapa con instaladoras y constructoras', () => {
     expect(screen.getByText(/1 instaladoras · 1 constructoras en el mapa/)).toBeInTheDocument();
   });
 });
+
+describe('limpieza al guardar', () => {
+  it('quita espacios sobrantes y campos vacíos', async () => {
+    const { limpiar } = await import('../comercial/validacion');
+    expect(limpiar({ nombre: 'PEPE  CONSTRUCTORA ', municipio: ' Aldaia ', web: '   ', importe: 5 })).toEqual({ nombre: 'PEPE CONSTRUCTORA', municipio: 'Aldaia', importe: 5 });
+  });
+});

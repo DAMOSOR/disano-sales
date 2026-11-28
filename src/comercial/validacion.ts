@@ -56,9 +56,11 @@ export function validarOportunidad(o: Partial<Oportunidad>): Errores {
   return e;
 }
 
-/** Quita campos vacíos para no guardar valores inventados ni cadenas vacías. */
+/** Quita campos vacíos y espacios sobrantes para no guardar cadenas vacías ni "Aldaia ". */
 export function limpiar<T extends object>(o: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(o).filter(([, v]) => !vacio(v) && !(typeof v === 'number' && Number.isNaN(v))),
+    Object.entries(o)
+      .map(([k, v]) => [k, typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v])
+      .filter(([, v]) => !vacio(v) && !(typeof v === 'number' && Number.isNaN(v))),
   ) as Partial<T>;
 }
