@@ -201,20 +201,27 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
           </div>
         )}
         {obrasFiltradas.length === 0 && <p className="nota">{obrasDe.length ? 'Ninguna con este filtro.' : 'Sin obras registradas.'}</p>}
-        <ul className="lista-contactos">
+        <ul className="lista-obras">
           {obrasFiltradas.map((o) => {
             const otras = (otro === 'instaladora' ? o.instaladoraIds : o.constructoraIds).map(nombreOtra);
             return (
               <li key={o.id}>
-                <div className="contacto-cabecera">
-                  <Link to={`/obras/${o.id}`}><strong>{o.nombre}</strong></Link>
-                  <span className="estado">{o.estado}</span>
-                </div>
-                {o.municipio && <small>{o.municipio}</small>}
-                <small>Jefe de obra: {o.jefeObraIds.length ? o.jefeObraIds.map(nombreContacto).join(', ') : 'sin asignar'}</small>
-                <small>
-                  {otro === 'instaladora' ? 'Instaladora' : 'Constructora'}: {otras.length ? otras.join(', ') : 'sin asignar'}
-                </small>
+                {/* Toda la tarjeta es pulsable y lleva a la ficha de la obra. */}
+                <Link className="tarjeta-obra" to={`/obras/${o.id}`} aria-label={`Obra ${o.nombre}`}>
+                  <span className="tarjeta-obra-icono" aria-hidden="true">🏗️</span>
+                  <span className="tarjeta-obra-cuerpo">
+                    <span className="tarjeta-obra-titulo">
+                      <strong>{o.nombre}</strong>
+                      <span className="estado">{o.estado}</span>
+                    </span>
+                    {o.municipio && <small>📍 {o.municipio}</small>}
+                    <small>👷 Jefe de obra: {o.jefeObraIds.length ? o.jefeObraIds.map(nombreContacto).join(', ') : 'sin asignar'}</small>
+                    <small>
+                      {otro === 'instaladora' ? '⚡ Instaladora' : '🏢 Constructora'}: {otras.length ? otras.join(', ') : 'sin asignar'}
+                    </small>
+                  </span>
+                  <span className="tarjeta-obra-flecha" aria-hidden="true">›</span>
+                </Link>
               </li>
             );
           })}

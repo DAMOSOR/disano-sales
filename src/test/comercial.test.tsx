@@ -383,7 +383,7 @@ describe('constructora de un vistazo', () => {
     fireEvent.click(within(vistazo).getByRole('button', { name: /obras/ }));
     expect(screen.getByRole('region', { name: 'Obras' })).toBeInTheDocument();
     // La obra y las instaladoras enlazan a su ficha.
-    expect(within(screen.getByRole('region', { name: 'Obras' })).getByRole('link', { name: 'PRUEBA Hospital' })).toHaveAttribute('href', '/obras/o1');
+    expect(within(screen.getByRole('region', { name: 'Obras' })).getByRole('link', { name: 'Obra PRUEBA Hospital' })).toHaveAttribute('href', '/obras/o1');
   });
 
   it('las relaciones registradas enlazan a la instaladora y a la obra', () => {

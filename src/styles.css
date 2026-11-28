@@ -540,3 +540,21 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .grupo-jefes { border: 0; padding: 0; margin: 0; }
 .grupo-jefes legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .jefes-empresa { display: flex; flex-direction: column; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 8px; }
+
+/* Obras en las fichas: tarjetas pulsables en ámbar, distintas del texto y del azul de la app */
+:root { --obra: #b45309; --obra-fondo: #fff4e0; --obra-borde: #f2c27a; }
+.lista-obras { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tarjeta-obra {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px;
+  color: var(--texto); text-decoration: none; background: var(--obra-fondo);
+  border: 1px solid var(--obra-borde); border-left: 6px solid var(--obra); border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.tarjeta-obra:active { background: #ffe7bf; transform: scale(0.99); }
+.tarjeta-obra:focus-visible { outline: 3px solid var(--obra); outline-offset: 2px; }
+.tarjeta-obra-icono { font-size: 26px; line-height: 1; }
+.tarjeta-obra-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tarjeta-obra-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tarjeta-obra-titulo strong { font-size: 17px; color: var(--obra); }
+.tarjeta-obra small { color: #5a4a3a; font-size: 13px; }
+.tarjeta-obra-flecha { font-size: 30px; line-height: 1; color: var(--obra); font-weight: 700; }
