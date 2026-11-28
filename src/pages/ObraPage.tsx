@@ -7,6 +7,8 @@ import { guardarObra } from '../comercial/repositorio';
 import { ESTADOS_OBRA, type EstadoObra, type Obra } from '../comercial/tipos';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { Notas } from '../comercial/componentes/Notas';
+import { FormContacto } from '../comercial/componentes/FormContacto';
+import { ImportarContactos } from '../comercial/componentes/ImportarContactos';
 import { enlaceTelefono } from '../mapa/busqueda';
 
 /**
@@ -33,6 +35,8 @@ export default function ObraPage() {
   const [jefeObraIds, setJefeObraIds] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // Alta de un jefe de obra desde la obra: en qué empresa y cómo (a mano o desde la agenda).
+  const [alta, setAlta] = useState<{ clave: string; modo: 'mano' | 'importar' } | null>(null);
 
   const empezarEdicion = (o: Obra) => {
     setNombre(o.nombre);
@@ -46,14 +50,27 @@ export default function ObraPage() {
     setEditando(true);
   };
 
-  // Jefes de obra posibles: los de las empresas elegidas (y los ya asignados).
-  const jefesPosibles = contactos.filter(
-    (k) =>
-      k.rol === 'JEFE DE OBRA' &&
-      ((k.empresaTipo === 'constructora' && constructoraIds.includes(k.empresaId ?? '')) ||
-        (k.empresaTipo === 'instaladora' && instaladoraIds.includes(k.empresaId ?? '')) ||
-        jefeObraIds.includes(k.id)),
-  );
+  // Empresas elegidas en la obra: de cada una salen sus jefes de obra registrados.
+  const empresasObra = [
+    ...constructoraIds.map((cid) => ({ tipo: 'constructora' as const, id: cid, nombre: constructoras.find((c) => c.id === cid)?.nombre ?? cid })),
+    ...instaladoraIds.map((iid) => ({ tipo: 'instaladora' as const, id: iid, nombre: empresas.find((e) => e.id === iid)?.nombre ?? iid })),
+  ];
+  const jefesDe = (tipo: string, empresaId: string) => contactos.filter((k) => k.empresaTipo === tipo && k.empresaId === empresaId);
+  // Jefes ya asignados que no son de ninguna empresa elegida (se conservan salvo que se desmarquen).
+  const jefesSueltos = jefeObraIds.filter((jid) => !empresasObra.some((e) => jefesDe(e.tipo, e.id).some((k) => k.id === jid)));
+  const marcarJefe = (jid: string, si: boolean) => setJefeObraIds((xs) => (si ? (xs.includes(jid) ? xs : [...xs, jid]) : xs.filter((x) => x !== jid)));
+  const casillaJefe = (jid: string) => {
+    const k = contactos.find((x) => x.id === jid);
+    return (
+      <label key={jid} className="casilla">
+        <input type="checkbox" checked={jefeObraIds.includes(jid)} onChange={(e) => marcarJefe(jid, e.target.checked)} />{' '}
+        <span>
+          {k?.nombre ?? jid}
+          {k?.telefonos[0] && <small> · {k.telefonos[0]}</small>}
+        </span>
+      </label>
+    );
+  };
 
   const guardar = async () => {
     if (!nombre.trim()) {
@@ -119,8 +136,43 @@ export default function ObraPage() {
           </div>
           <SelectorEmpresa etiqueta="Constructora" multiple opciones={constructoras} seleccionados={constructoraIds} onCambio={setConstructoraIds} />
           <SelectorEmpresa etiqueta="Instaladora eléctrica" multiple opciones={empresas} seleccionados={instaladoraIds} onCambio={setInstaladoraIds} />
-          <SelectorEmpresa etiqueta="Jefes de obra" multiple opciones={jefesPosibles} seleccionados={jefeObraIds} onCambio={setJefeObraIds} />
-          {jefesPosibles.length === 0 && <small className="ayuda">Las empresas elegidas aún no tienen jefes de obra: añádelos desde su ficha.</small>}
+          <fieldset className="campo grupo-jefes" aria-label="Jefes de obra">
+            <legend>Jefes de obra</legend>
+            {empresasObra.length === 0 && <small className="ayuda">Elige primero la constructora o la instaladora: aquí saldrán sus jefes de obra.</small>}
+            {empresasObra.map((emp) => {
+              const clave = `${emp.tipo}:${emp.id}`;
+              const suyos = jefesDe(emp.tipo, emp.id);
+              return (
+                <div key={clave} className="jefes-empresa" role="group" aria-label={`Jefes de obra de ${emp.nombre}`}>
+                  <strong>{emp.nombre}</strong>
+                  {suyos.length === 0 && <small className="ayuda">Sin jefes de obra registrados.</small>}
+                  {suyos.map((k) => casillaJefe(k.id))}
+                  {alta?.clave === clave ? (
+                    alta.modo === 'mano' ? (
+                      <FormContacto empresaTipo={emp.tipo} empresaId={emp.id} onCerrar={() => setAlta(null)} onGuardado={(jid) => marcarJefe(jid, true)} />
+                    ) : (
+                      <ImportarContactos empresaTipo={emp.tipo} empresaId={emp.id} onCerrar={() => setAlta(null)} onImportados={(ids) => ids.forEach((jid) => marcarJefe(jid, true))} />
+                    )
+                  ) : (
+                    <div className="botones-fila">
+                      <button type="button" className="boton-secundario-claro" onClick={() => setAlta({ clave, modo: 'mano' })}>
+                        + Añadir a mano
+                      </button>
+                      <button type="button" className="boton-secundario-claro" onClick={() => setAlta({ clave, modo: 'importar' })}>
+                        📱 Importar de mis contactos
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {jefesSueltos.length > 0 && (
+              <div className="jefes-empresa" role="group" aria-label="Otros jefes asignados">
+                <strong>Otros asignados</strong>
+                {jefesSueltos.map(casillaJefe)}
+              </div>
+            )}
+          </fieldset>
           <div className="campo">
             <label htmlFor="obra-observaciones">Observaciones</label>
             <textarea id="obra-observaciones" rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
@@ -184,7 +236,8 @@ export default function ObraPage() {
               return (
                 <li key={jid}>
                   {k?.nombre ?? jid}
-                  {k?.telefonos[0] && <> · <a href={enlaceTelefono(k.telefonos[0])}>{k.telefonos[0]}</a></>}
+                  {k?.telefonos[0] && <> · <a href={enlaceTelefono(k.telefonos[0])}>📞 {k.telefonos[0]}</a></>}
+                  {k?.emails[0] && <> · <a href={`mailto:${k.emails[0]}`}>✉️ {k.emails[0]}</a></>}
                 </li>
               );
             })}

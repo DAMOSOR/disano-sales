@@ -130,7 +130,8 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const campoObra = tipo === 'constructora' ? 'constructoraIds' : 'instaladoraIds';
   const obrasDe = obras.filter((o) => o[campoObra].includes(v.id));
   const personas = contactos.filter((k) => k.empresaTipo === tipo && k.empresaId === v.id);
-  const jefes = personas.filter((k) => k.rol === 'JEFE DE OBRA');
+  // Todas las personas registradas en la empresa son sus jefes de obra.
+  const jefes = personas;
   const vinculadas = empresasRelacionadas(tipo, v.id, relaciones, obras, contactos);
   const nombreOtra = (x: string) => (otro === 'instaladora' ? empresas.find((e) => e.id === x)?.nombre : constructoras.find((c) => c.id === x)?.nombre) ?? x;
   const nombreContacto = (x: string) => contactos.find((k) => k.id === x)?.nombre ?? x;
@@ -223,7 +224,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
         </Link>
       </section>
 
-      <ContactosEmpresa empresaTipo={tipo} empresaId={v.id} titulo="Jefes de obra y contactos" rolPorDefecto="JEFE DE OBRA" />
+      <ContactosEmpresa empresaTipo={tipo} empresaId={v.id} titulo="Jefes de obra" />
 
       <section className="bloque" id="relacionadas" aria-label={otro === 'instaladora' ? 'Instaladoras relacionadas' : 'Constructoras relacionadas'}>
         <h2>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useEmpresas } from '../../empresas/EmpresasContext';
 import { enlaceTelefono } from '../../mapa/busqueda';
 import { useComercial } from '../ComercialContext';
-import type { Contacto, RolContacto } from '../tipos';
+import type { Contacto } from '../tipos';
 import { FormContacto } from './FormContacto';
 import { ImportarContactos } from './ImportarContactos';
 
@@ -11,11 +11,10 @@ interface Props {
   empresaTipo: 'constructora' | 'instaladora';
   empresaId: string;
   titulo: string;
-  rolPorDefecto: RolContacto;
 }
 
-/** Personas de una empresa (jefes de obra, responsables…) con alta manual e importación del teléfono. */
-export function ContactosEmpresa({ empresaTipo, empresaId, titulo, rolPorDefecto }: Props) {
+/** Jefes de obra de una empresa (nombre, móvil y correo), con alta a mano o desde la agenda del teléfono. */
+export function ContactosEmpresa({ empresaTipo, empresaId, titulo }: Props) {
   const { contactos, obras } = useComercial();
   const { empresas } = useEmpresas();
   const [modo, setModo] = useState<{ editar?: Contacto | 'nuevo'; importar?: boolean }>({});
@@ -33,11 +32,7 @@ export function ContactosEmpresa({ empresaTipo, empresaId, titulo, rolPorDefecto
           const obrasDe = obras.filter((o) => o.jefeObraIds.includes(c.id));
           return (
             <li key={c.id}>
-              <div className="contacto-cabecera">
-                <strong>{c.nombre}</strong>
-                <span className="estado">{c.rol === 'JEFE DE OBRA' ? 'Jefe de obra' : c.rol === 'RESPONSABLE DE INSTALADORA' ? 'Responsable' : c.cargo || 'Contacto'}</span>
-              </div>
-              {c.cargo && c.rol !== 'OTRO' && <small>{c.cargo}</small>}
+              <strong>{c.nombre}</strong>
               <div className="contacto-enlaces">
                 {c.telefonos.map((t) => (
                   <a key={t} className="enlace-llamar" href={enlaceTelefono(t)}>
@@ -74,11 +69,10 @@ export function ContactosEmpresa({ empresaTipo, empresaId, titulo, rolPorDefecto
           contacto={modo.editar === 'nuevo' ? undefined : modo.editar}
           empresaTipo={empresaTipo}
           empresaId={empresaId}
-          rolPorDefecto={rolPorDefecto}
           onCerrar={() => setModo({})}
         />
       ) : modo.importar ? (
-        <ImportarContactos empresaTipo={empresaTipo} empresaId={empresaId} rol={rolPorDefecto} onCerrar={() => setModo({})} />
+        <ImportarContactos empresaTipo={empresaTipo} empresaId={empresaId} onCerrar={() => setModo({})} />
       ) : (
         <div className="botones-fila">
           <button type="button" className="boton-secundario-claro" onClick={() => setModo({ importar: true })}>

@@ -95,13 +95,16 @@ export const guardarContacto = (id: string | null, c: Partial<Omit<Contacto, 'id
 export const guardarInstaladora = (id: string | null, datos: Record<string, unknown>, autor?: string) =>
   id ? actualizar('empresas', id, datos, autor).then(() => id) : crear('empresas', { fuente: 'Alta manual', ...datos }, autor);
 
-/** Crea varios contactos de una vez (importación desde el teléfono). */
-export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?: string): Promise<number> {
+/** Crea varios contactos de una vez (importación desde el teléfono). Devuelve sus ids. */
+export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?: string): Promise<string[]> {
   const b = base();
+  const ids: string[] = [];
   for (let i = 0; i < lista.length; i += 400) {
     const lote = writeBatch(b);
     for (const c of lista.slice(i, i + 400)) {
-      lote.set(doc(collection(b, 'contactos')), {
+      const ref = doc(collection(b, 'contactos'));
+      ids.push(ref.id);
+      lote.set(ref, {
         ...datosParaCrear('contactos', c as never),
         creadoEn: serverTimestamp(),
         actualizadoEn: serverTimestamp(),
@@ -110,7 +113,7 @@ export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?:
     }
     await lote.commit();
   }
-  return lista.length;
+  return ids;
 }
 
 /** Asigna o quita un jefe de obra en varias obras (solo toca el campo jefeObraIds). */
