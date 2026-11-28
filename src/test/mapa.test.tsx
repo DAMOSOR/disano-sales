@@ -17,6 +17,17 @@ import type { Empresa } from '../empresas/tipos';
 
 afterEach(cleanup);
 
+describe('provincia de una empresa', () => {
+  it('por código postal y, si falta, por el texto', async () => {
+    const { provinciaDe } = await import('../mapa/provincia');
+    expect(provinciaDe({ cp: '46004' })).toBe('Valencia');
+    expect(provinciaDe({ cp: '12001', provincia: 'Valencia' })).toBe('Castellón');
+    expect(provinciaDe({ provincia: 'CASTELLÓN' })).toBe('Castellón');
+    expect(provinciaDe({ provincia: 'València/Valencia' })).toBe('Valencia');
+    expect(provinciaDe({})).toBeUndefined();
+  });
+});
+
 // Datos ficticios solo para las pruebas automáticas.
 const FICTICIAS: Empresa[] = [
   { id: 't1', nombre: 'PRUEBA Electro Kappa', municipio: 'Castelló de la Plana', lat: 39.98, lng: -0.05, prueba: true },

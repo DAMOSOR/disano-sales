@@ -481,10 +481,10 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Fase 4: contactos y vista de un vistazo ---------- */
 .vistazo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
-.vistazo a {
+.vistazo button {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 64px; padding: 6px; text-align: center; font-size: 13px;
-  color: var(--azul); text-decoration: none; background: var(--azul-claro); border-radius: 10px;
+  color: var(--azul); text-decoration: none; background: var(--azul-claro); border-radius: 10px; border: 0; width: 100%; font: inherit; font-size: 13px; cursor: pointer;
 }
 .vistazo strong { font-size: 24px; line-height: 1.1; }
 .desplegable { margin-top: 8px; border: 1px solid #ddd; border-radius: 8px; padding: 0 12px; }

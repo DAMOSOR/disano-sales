@@ -377,6 +377,24 @@ describe('constructora de un vistazo', () => {
     expect(within(jefes).getByRole('link', { name: '📞 600 000 001' })).toHaveAttribute('href', 'tel:600000001');
     expect(within(jefes).getByRole('link', { name: 'PRUEBA Hospital' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Obras' })).toHaveTextContent('Jefe de obra: PRUEBA Juan Jefe');
+    // Los contadores son botones: con HashRouter un enlace "#obras" llevaba al mapa.
+    expect(within(vistazo).queryAllByRole('link')).toHaveLength(0);
+    fireEvent.click(within(vistazo).getByRole('button', { name: /obras/ }));
+    expect(screen.getByRole('region', { name: 'Obras' })).toBeInTheDocument();
+    // La obra y las instaladoras enlazan a su ficha.
+    expect(within(screen.getByRole('region', { name: 'Obras' })).getByRole('link', { name: 'PRUEBA Hospital' })).toHaveAttribute('href', '/obras/o1');
+  });
+
+  it('las relaciones registradas enlazan a la instaladora y a la obra', () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.obras = [OBRA];
+    estadoComercial.relaciones = [
+      { id: 'r1', constructoraId: 'c1', instaladoraId: 'aselec-1', tipo: 'Otra', fuente: 'Acta', estado: 'VERIFICADA', obraId: 'o1' },
+    ];
+    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
+    const rel = screen.getByRole('region', { name: 'Relaciones registradas' });
+    const enlaces = within(rel).getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(enlaces).toEqual(['/instaladoras/aselec-1', '/obras/o1']);
   });
 
   it('al editar una obra se conservan sus jefes de obra', async () => {

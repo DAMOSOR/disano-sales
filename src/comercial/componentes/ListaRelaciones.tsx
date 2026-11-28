@@ -27,7 +27,7 @@ export function ListaRelaciones({ lado, entidadId }: Props) {
     lado === 'constructora'
       ? empresas.find((e) => e.id === r.instaladoraId)?.nombre ?? r.instaladoraId
       : constructoras.find((c) => c.id === r.constructoraId)?.nombre ?? r.constructoraId;
-  const enlaceDe = (r: Relacion) => (lado === 'constructora' ? null : `/constructoras/${r.constructoraId}`);
+  const enlaceDe = (r: Relacion) => (lado === 'constructora' ? `/instaladoras/${r.instaladoraId}` : `/constructoras/${r.constructoraId}`);
 
   return (
     <section className="bloque" aria-label="Relaciones registradas">
@@ -37,12 +37,12 @@ export function ListaRelaciones({ lado, entidadId }: Props) {
         {propias.map((r) => (
           <li key={r.id}>
             <div>
-              {enlaceDe(r) ? <Link to={enlaceDe(r)!}>{nombreDe(r)}</Link> : <strong>{nombreDe(r)}</strong>}
+              <Link to={enlaceDe(r)}><strong>{nombreDe(r)}</strong></Link>
               <span className={`estado ${clasesEstado[r.estado] ?? ''}`}>{r.estado}</span>
             </div>
             <small>
               {r.tipo}
-              {r.obraId && ` · Obra: ${obras.find((o) => o.id === r.obraId)?.nombre ?? r.obraId}`}
+              {r.obraId && (<>{' · Obra: '}<Link to={`/obras/${r.obraId}`}>{obras.find((o) => o.id === r.obraId)?.nombre ?? r.obraId}</Link></>)}
               {` · Fuente: ${r.fuente}`}
               {r.fechaComprobacion && ` · Comprobada: ${r.fechaComprobacion}`}
             </small>

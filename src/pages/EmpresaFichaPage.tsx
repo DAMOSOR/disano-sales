@@ -34,6 +34,7 @@ interface Vista {
 
 const RUTA: Record<Tipo, string> = { constructora: '/constructoras', instaladora: '/instaladoras' };
 const LISTA: Record<Tipo, string> = { constructora: '/constructoras', instaladora: '/empresas' };
+const irA = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
 export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const { id = 'nueva' } = useParams();
@@ -181,9 +182,10 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
       </div>
 
       <nav className="vistazo" aria-label="De un vistazo">
-        <a href="#obras"><strong>{obrasDe.length}</strong> obras</a>
-        <a href={`#contactos-${tipo}`}><strong>{jefes.length}</strong> jefes de obra</a>
-        <a href="#relacionadas"><strong>{vinculadas.length}</strong> {otro === 'instaladora' ? 'instaladoras' : 'constructoras'}</a>
+        {/* Botones, no enlaces "#…": con HashRouter un "#obras" cambiaría de pantalla. */}
+        <button type="button" onClick={() => irA('obras')}><strong>{obrasDe.length}</strong> obras</button>
+        <button type="button" onClick={() => irA(`contactos-${tipo}`)}><strong>{jefes.length}</strong> jefes de obra</button>
+        <button type="button" onClick={() => irA('relacionadas')}><strong>{vinculadas.length}</strong> {otro === 'instaladora' ? 'instaladoras' : 'constructoras'}</button>
       </nav>
 
       <section className="bloque" id="obras" aria-label="Obras">

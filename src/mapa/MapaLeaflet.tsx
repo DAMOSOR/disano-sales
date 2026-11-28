@@ -21,6 +21,8 @@ export interface PosicionUsuario {
 
 export interface MapaControl {
   verAmbitoCompleto: () => void;
+  /** Encuadra el mapa para que se vean todos estos puntos. */
+  encuadrar: (puntos: Array<{ lat: number; lng: number }>) => void;
   irAEmpresa: (empresa: EmpresaMapa) => void;
   irAPosicion: (p: PosicionUsuario) => void;
 }
@@ -136,6 +138,10 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
 
   useImperativeHandle(controlRef, () => ({
     verAmbitoCompleto: () => mapa.current?.fitBounds(LIMITES_AMBITO, { padding: [16, 16] }),
+    encuadrar: (puntos) => {
+      if (puntos.length === 0) return;
+      mapa.current?.fitBounds(L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24], maxZoom: 14 });
+    },
     irAEmpresa: (e) => {
       const mk = marcadores.current.get(e.id);
       if (mk && grupo.current) {

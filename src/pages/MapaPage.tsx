@@ -9,14 +9,15 @@ import { useComercialOpcional } from '../comercial/ComercialContext';
 import { distanciaKm } from '../empresas/distancia';
 import { tieneUbicacion } from '../empresas/tipos';
 import type { EmpresaMapa } from '../mapa/tipos';
+import { provinciaDe, type Provincia } from '../mapa/provincia';
 
 const MAX_RESULTADOS = 8;
 type Capa = 'instaladoras' | 'constructoras' | 'ambas';
-
 export default function MapaPage() {
   const { empresas, cargando, error } = useEmpresas();
   const comercial = useComercialOpcional();
   const [capa, setCapa] = useState<Capa>('ambas');
+  const [provincia, setProvincia] = useState<Provincia>('todas');
   // Solo empresas con coordenadas verificadas van al mapa.
   const instaladorasMapa = useMemo(() => empresas.filter(tieneUbicacion), [empresas]);
   const constructorasMapa = useMemo<EmpresaMapa[]>(
@@ -40,9 +41,20 @@ export default function MapaPage() {
         })),
     [comercial?.constructoras],
   );
+  const enProvincia = useMemo(
+    () => (lista: EmpresaMapa[]) => (provincia === 'todas' ? lista : lista.filter((e) => provinciaDe(e) === provincia)),
+    [provincia],
+  );
+  const instaladorasVisibles = useMemo(() => enProvincia(instaladorasMapa), [enProvincia, instaladorasMapa]);
+  const constructorasVisibles = useMemo(() => enProvincia(constructorasMapa), [enProvincia, constructorasMapa]);
   const empresasMapa = useMemo(
-    () => (capa === 'instaladoras' ? instaladorasMapa : capa === 'constructoras' ? constructorasMapa : [...instaladorasMapa, ...constructorasMapa]),
-    [capa, instaladorasMapa, constructorasMapa],
+    () =>
+      capa === 'instaladoras'
+        ? instaladorasVisibles
+        : capa === 'constructoras'
+          ? constructorasVisibles
+          : [...instaladorasVisibles, ...constructorasVisibles],
+    [capa, instaladorasVisibles, constructorasVisibles],
   );
   const sinUbicacion = empresas.length - instaladorasMapa.length;
   const control = useRef<MapaControl>(null);
@@ -76,11 +88,22 @@ export default function MapaPage() {
         setCapa('ambas');
         return;
       }
+      if (provincia !== 'todas' && provinciaDe(e) !== provincia) {
+        setProvincia('todas');
+        return;
+      }
       setSeleccionada(e);
       control.current?.irAEmpresa(e);
     }
     setParams({}, { replace: true });
-  }, [idParam, esConstructora, constructorasMapa, instaladorasMapa, capa, setParams]);
+  }, [idParam, esConstructora, constructorasMapa, instaladorasMapa, capa, provincia, setParams]);
+
+  const elegirProvincia = (p: Provincia) => {
+    setProvincia(p);
+    setSeleccionada(null);
+    if (p === 'todas') control.current?.verAmbitoCompleto();
+    else control.current?.encuadrar(enProvinciaFija(p, [...instaladorasMapa, ...constructorasMapa]));
+  };
 
   const miUbicacion = async () => {
     setAviso('');
@@ -139,7 +162,8 @@ export default function MapaPage() {
           <span className="error">{error}</span>
         ) : (
           <>
-            {instaladorasMapa.length} instaladoras · {constructorasMapa.length} constructoras en el mapa
+            {instaladorasVisibles.length} instaladoras · {constructorasVisibles.length} constructoras en el mapa
+            {provincia !== 'todas' && ` (${provincia})`}
             {sinUbicacion > 0 && (
               <>
                 {' · '}
@@ -166,6 +190,20 @@ export default function MapaPage() {
         ))}
       </div>
 
+      <div className="filtros filtros-mapa" role="group" aria-label="Provincia">
+        {(
+          [
+            ['todas', 'Las dos provincias'],
+            ['Valencia', 'Valencia'],
+            ['Castellón', 'Castellón'],
+          ] as const
+        ).map(([valor, texto]) => (
+          <button key={valor} type="button" className={`filtro ${provincia === valor ? 'filtro-activo' : ''}`} aria-pressed={provincia === valor} onClick={() => elegirProvincia(valor)}>
+            {texto}
+          </button>
+        ))}
+      </div>
+
       <div className="mapa-contenedor">
         <MapaLeaflet
           empresas={empresasMapa}
@@ -176,9 +214,6 @@ export default function MapaPage() {
         />
 
         <div className="mapa-botones">
-          <button type="button" className="boton-mapa" onClick={() => control.current?.verAmbitoCompleto()}>
-            Valencia y Castellón
-          </button>
           <Link className="boton-mapa" to="/empresas?cercanas=1">
             Cercanas
           </Link>
@@ -197,4 +232,8 @@ export default function MapaPage() {
       </div>
     </section>
   );
+}
+
+function enProvinciaFija(p: Exclude<Provincia, 'todas'>, lista: EmpresaMapa[]) {
+  return lista.filter((e) => provinciaDe(e) === p);
 }
