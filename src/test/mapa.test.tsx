@@ -131,3 +131,17 @@ describe('ficha de empresa', () => {
     expect(screen.getByRole('link', { name: 'Ver en el mapa' })).toHaveAttribute('href', '/mapa?empresa=aselec-1');
   });
 });
+
+describe('búsqueda por provincia', () => {
+  const lista = [
+    { id: 'a', nombre: 'PRUEBA Elec Vila', municipio: 'Vila-real', cp: '12540' },
+    { id: 'b', nombre: 'PRUEBA Elec Capital', municipio: 'Castelló de la Plana', cp: '12001' },
+    { id: 'c', nombre: 'PRUEBA Elec Gandia', municipio: 'Gandia', cp: '46700' },
+  ];
+  it('«castellón» o «castelló» encuentran todas las de la provincia de Castellón', () => {
+    expect(buscarEmpresas(lista, 'castellón').map((e) => e.id)).toEqual(['a', 'b']);
+    expect(buscarEmpresas(lista, 'castelló').map((e) => e.id)).toEqual(['a', 'b']);
+    expect(buscarEmpresas(lista, 'valencia').map((e) => e.id)).toEqual(['c']);
+    expect(buscarEmpresas(lista, 'elec valencia').map((e) => e.id)).toEqual(['c']);
+  });
+});

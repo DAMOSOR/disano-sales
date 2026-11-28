@@ -457,6 +457,19 @@ describe('constructora de un vistazo', () => {
     expect(guardado.llamadas.find((l) => l.coleccion === 'obras')!.datos).toMatchObject({ jefeObraIds: ['importado-0'] });
   });
 
+  it('una obra admite constructora y instaladora de provincias distintas', async () => {
+    estadoComercial.constructoras = [{ ...CONSTRUCTORA, id: 'c2', nombre: 'PRUEBA Constructora Norte', cp: '12001', municipio: 'Castelló de la Plana', provincia: 'Castellón' }];
+    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
+    escribir('Constructora', 'castellon');
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Constructora Norte.*(Castellón)/ }));
+    escribir('Instaladora eléctrica', 'uno');
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Uno/ }));
+    escribir(/Nombre de la obra/, 'PRUEBA Obra en Valencia');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({ constructoraIds: ['c2'], instaladoraIds: ['aselec-1'] });
+  });
+
   it('sin empresa elegida, avisa de que primero hay que elegirla', () => {
     enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
     expect(screen.getByRole('group', { name: 'Jefes de obra' })).toHaveTextContent('Elige primero la constructora o la instaladora');

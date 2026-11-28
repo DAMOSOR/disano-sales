@@ -1,3 +1,5 @@
+import { provinciaDe } from './provincia';
+
 /** Minúsculas y sin tildes, para buscar "castellon" y encontrar "Castellón". */
 export function normalizar(texto: string): string {
   return texto
@@ -7,12 +9,19 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
-/** Filtra por nombre de empresa o municipio. Todas las palabras deben aparecer. */
-export function buscarEmpresas<T extends { nombre: string; municipio?: string }>(empresas: T[], consulta: string): T[] {
+/** Nombres con los que se puede buscar cada provincia (castellano y valenciano). */
+const NOMBRES_PROVINCIA = { Valencia: 'valencia', 'Castellón': 'castellon castello' } as const;
+
+/**
+ * Filtra por nombre de empresa, municipio o provincia (deducida del C.P.). Todas las palabras deben aparecer.
+ * Así "castellon" encuentra también las de Vila-real, Onda o "Castelló de la Plana".
+ */
+export function buscarEmpresas<T extends { nombre: string; municipio?: string; cp?: string; provincia?: string }>(empresas: T[], consulta: string): T[] {
   const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
   if (palabras.length === 0) return empresas;
   return empresas.filter((e) => {
-    const texto = normalizar(`${e.nombre} ${e.municipio ?? ''}`);
+    const prov = provinciaDe(e);
+    const texto = normalizar(`${e.nombre} ${e.municipio ?? ''} ${prov ? NOMBRES_PROVINCIA[prov] : ''}`);
     return palabras.every((p) => texto.includes(p));
   });
 }
