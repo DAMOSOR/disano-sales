@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { empresasCercanas, formatearDistancia } from '../empresas/distancia';
-import { tieneUbicacion, type Empresa } from '../empresas/tipos';
+import { tieneUbicacion } from '../empresas/tipos';
 import { buscarEmpresas } from '../mapa/busqueda';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
-import { FichaEmpresa } from '../mapa/FichaEmpresa';
 import type { PosicionUsuario } from '../mapa/MapaLeaflet';
 
 type Filtro = 'todas' | 'en-mapa' | 'sin-ubicacion';
@@ -18,7 +17,6 @@ export default function EmpresasPage() {
   const [consulta, setConsulta] = useState('');
   const [filtro, setFiltro] = useState<Filtro>((params.get('filtro') as Filtro) || 'todas');
   const [mostrar, setMostrar] = useState(POR_PAGINA);
-  const [seleccionada, setSeleccionada] = useState<{ empresa: Empresa; km?: number } | null>(null);
   const [posicion, setPosicion] = useState<PosicionUsuario | null>(null);
   const [modoCercanas, setModoCercanas] = useState(false);
   const [buscandoGps, setBuscandoGps] = useState(false);
@@ -66,6 +64,9 @@ export default function EmpresasPage() {
   return (
     <section className="pagina empresas-pagina">
       <h1>Empresas</h1>
+      <Link className="boton boton-enlace" to="/instaladoras/nueva">
+        + Nueva instaladora
+      </Link>
 
       {cargando && <p className="nota">Cargando empresas…</p>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -119,11 +120,11 @@ export default function EmpresasPage() {
               <ul className="lista-empresas" aria-label="Empresas cercanas">
                 {cercanas.map(({ empresa, km }) => (
                   <li key={empresa.id}>
-                    <button type="button" onClick={() => setSeleccionada({ empresa, km })}>
+                    <Link className="fila-lista" to={`/instaladoras/${empresa.id}`}>
                       <span className="lista-nombre">{empresa.nombre}</span>
                       <span className="lista-detalle">{empresa.municipio ?? ''}</span>
                       <span className="lista-distancia">{formatearDistancia(km)}</span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -156,14 +157,14 @@ export default function EmpresasPage() {
               <ul className="lista-empresas" aria-label="Listado de empresas">
                 {filtradas.slice(0, mostrar).map((e) => (
                   <li key={e.id}>
-                    <button type="button" onClick={() => setSeleccionada({ empresa: e })}>
+                    <Link className="fila-lista" to={`/instaladoras/${e.id}`}>
                       <span className="lista-nombre">{e.nombre}</span>
                       <span className="lista-detalle">
                         {e.municipio ?? ''}
                         {!tieneUbicacion(e) && <span className="etiqueta-sin-ubicacion">sin ubicación</span>}
                         {e.duplicado?.estado === 'PROBABLE' && <span className="etiqueta-dup">¿duplicada?</span>}
                       </span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -177,13 +178,6 @@ export default function EmpresasPage() {
         </>
       )}
 
-      {seleccionada && (
-        <div className="ficha-fondo" onClick={() => setSeleccionada(null)}>
-          <div onClick={(e) => e.stopPropagation()}>
-            <FichaEmpresa empresa={seleccionada.empresa} km={seleccionada.km} enlaceMapa onCerrar={() => setSeleccionada(null)} />
-          </div>
-        </div>
-      )}
     </section>
   );
 }

@@ -1,0 +1,32 @@
+/** Dirección escrita en una sola línea: «C/ Colón 12, 46004 València». */
+
+export interface DireccionPartes {
+  direccion?: string;
+  cp?: string;
+  municipio?: string;
+  provincia?: 'Valencia' | 'Castellón';
+}
+
+export function provinciaDeCp(cp: string | undefined): DireccionPartes['provincia'] {
+  if (!cp) return undefined;
+  if (/^46\d{3}$/.test(cp)) return 'Valencia';
+  if (/^12\d{3}$/.test(cp)) return 'Castellón';
+  return undefined;
+}
+
+/** Separa calle, C.P. y municipio. Si no hay C.P., todo queda como dirección. */
+export function separarDireccion(linea: string): DireccionPartes {
+  const t = linea.replace(/\s+/g, ' ').trim();
+  if (!t) return {};
+  const m = t.match(/^(.*?)[,\s]+(\d{5})\b[,\s]*(.*)$/);
+  if (!m) return { direccion: t };
+  const direccion = m[1].replace(/[,\s]+$/, '').trim() || undefined;
+  const cp = m[2];
+  const municipio = m[3].replace(/^\(|\)$/g, '').replace(/[,\s]*\(?(valencia|castell[oó]n)\)?$/i, '').trim() || undefined;
+  return { direccion, cp, municipio, provincia: provinciaDeCp(cp) };
+}
+
+export function unirDireccion(p: DireccionPartes): string {
+  const lugar = [p.cp, p.municipio].filter(Boolean).join(' ');
+  return [p.direccion, lugar].filter(Boolean).join(', ');
+}

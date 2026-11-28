@@ -15,7 +15,6 @@ export function cpCoherente(cp: string | undefined, provincia: string | undefine
 export function validarConstructora(c: Partial<Constructora>): Errores {
   const e: Errores = {};
   if (vacio(c.nombre)) e.nombre = 'El nombre es obligatorio.';
-  if (vacio(c.fuente)) e.fuente = 'Indica de dónde procede la información.';
   if (!vacio(c.provincia) && !PROVINCIAS.includes(c.provincia as never)) e.provincia = 'Solo Valencia o Castellón.';
   if (!vacio(c.cp) && !/^\d{5}$/.test(c.cp!)) e.cp = 'El código postal tiene 5 cifras.';
   else if (!cpCoherente(c.cp, c.provincia)) e.cp = 'El código postal no corresponde a la provincia.';
@@ -39,7 +38,6 @@ export function validarRelacion(r: Partial<Relacion>): Errores {
 export function validarObra(o: Partial<Obra>): Errores {
   const e: Errores = {};
   if (vacio(o.nombre)) e.nombre = 'El nombre de la obra es obligatorio.';
-  if (vacio(o.fuente)) e.fuente = 'Indica de dónde procede la información.';
   if (!vacio(o.provincia) && !PROVINCIAS.includes(o.provincia as never)) e.provincia = 'Solo Valencia o Castellón.';
   if (o.importe !== undefined && (Number.isNaN(o.importe) || o.importe < 0)) e.importe = 'Importe no válido.';
   if (!vacio(o.fechaAdjudicacion) && !FECHA.test(o.fechaAdjudicacion!)) e.fechaAdjudicacion = 'Fecha no válida.';

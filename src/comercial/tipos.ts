@@ -32,7 +32,7 @@ export interface Constructora {
   email?: string;
   web?: string;
   contacto?: string;
-  fuente: string;
+  fuente?: string;
   observaciones?: string;
   estadoVerificacion: EstadoVerificacion;
   /** Solo si la dirección se verificó al portal exacto. */

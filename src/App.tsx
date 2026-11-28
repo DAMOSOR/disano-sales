@@ -13,7 +13,7 @@ import { ComercialProvider } from './comercial/ComercialContext';
 const MapaPage = lazy(() => import('./pages/MapaPage'));
 const EmpresasPage = lazy(() => import('./pages/EmpresasPage'));
 const ConstructorasPage = lazy(() => import('./pages/ConstructorasPage'));
-const ConstructoraPage = lazy(() => import('./pages/ConstructoraPage'));
+const EmpresaFichaPage = lazy(() => import('./pages/EmpresaFichaPage'));
 const SeguimientoPage = lazy(() => import('./pages/SeguimientoPage'));
 const ObraPage = lazy(() => import('./pages/ObraPage'));
 const OportunidadPage = lazy(() => import('./pages/OportunidadPage'));
@@ -41,7 +41,8 @@ export function Rutas() {
           }
         />
         <Route path="/constructoras" element={<Suspense fallback={cargandoPagina}><ConstructorasPage /></Suspense>} />
-        <Route path="/constructoras/:id" element={<Suspense fallback={cargandoPagina}><ConstructoraPage /></Suspense>} />
+        <Route path="/constructoras/:id" element={<Suspense fallback={cargandoPagina}><EmpresaFichaPage key="c" tipo="constructora" /></Suspense>} />
+        <Route path="/instaladoras/:id" element={<Suspense fallback={cargandoPagina}><EmpresaFichaPage key="i" tipo="instaladora" /></Suspense>} />
         <Route path="/licitaciones" element={<ModuloPendiente titulo="Licitaciones" />} />
         <Route path="/seguimiento" element={<Suspense fallback={cargandoPagina}><SeguimientoPage /></Suspense>} />
         <Route path="/obras/:id" element={<Suspense fallback={cargandoPagina}><ObraPage /></Suspense>} />

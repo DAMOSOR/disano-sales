@@ -503,3 +503,35 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .lista-importar .casilla { margin: 8px 0; align-items: flex-start; }
 .lista-importar span { display: flex; flex-direction: column; gap: 2px; }
 .lista-importar small { color: var(--gris); }
+
+/* ---------- Simplificación: fichas únicas y eliminar ---------- */
+.fila-lista {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'nombre distancia' 'detalle distancia';
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 60px;
+  padding: 10px 4px;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid #eee;
+}
+.etiquetas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+.etiquetas .etiqueta-tipo { margin: 0; }
+.direccion-linea { margin: 0 0 6px; color: #333; }
+.botones-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.zona-peligro { margin-top: 32px; }
+.boton-peligro {
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--rojo);
+  border: none;
+  border-radius: 8px;
+}
+.boton-peligro-texto { min-height: 44px; font-size: 15px; color: var(--rojo); background: none; border: none; text-decoration: underline; }
+.confirmar { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #fdecee; border: 1px solid var(--rojo); border-radius: 8px; }
+.confirmar p, .confirmar ul { margin: 0; }
+.casilla-pequena { margin: 0 0 8px 30px; font-size: 14px; }

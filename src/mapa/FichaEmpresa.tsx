@@ -1,9 +1,4 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useComercialOpcional } from '../comercial/ComercialContext';
-import { ListaRelaciones } from '../comercial/componentes/ListaRelaciones';
-import { Notas } from '../comercial/componentes/Notas';
-import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
 import {
   enlaceBuscarDireccion,
   enlaceComoLlegar,
@@ -27,10 +22,7 @@ interface Props {
 export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
   const conUbicacion = tieneUbicacion(empresa);
   const lugar = [empresa.cp, empresa.municipio].filter(Boolean).join(' ');
-  const comercial = useComercialOpcional();
   const esConstructora = empresa.tipo === 'constructora';
-  const [verMas, setVerMas] = useState(false);
-  const nRelaciones = comercial?.relaciones.filter((r) => r.instaladoraId === empresa.id && r.estado !== 'DESCARTADA').length ?? 0;
   return (
     <section className="ficha" aria-label={`Ficha de ${empresa.nombre}`}>
       <div className="ficha-cabecera">
@@ -106,8 +98,8 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
       </dl>
       {!conUbicacion && <p className="nota ficha-nota">Ubicación sin verificar: no aparece en el mapa.</p>}
       <div className="ficha-botones">
-        {esConstructora && (
-          <Link className="boton boton-enlace" to={`/constructoras/${encodeURIComponent(empresa.id)}`}>
+        {!empresa.prueba && (
+          <Link className="boton boton-enlace" to={`/${esConstructora ? 'constructoras' : 'instaladoras'}/${encodeURIComponent(empresa.id)}`}>
             Abrir ficha completa
           </Link>
         )}
@@ -139,41 +131,6 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
           )
         )}
       </div>
-      {/* Instaladoras: relaciones con constructoras y notas comerciales (solo dentro de la app con sesión). */}
-      {comercial && !esConstructora && (
-        <>
-          <button type="button" className="enlace-boton ver-mas" aria-expanded={verMas} onClick={() => setVerMas((v) => !v)}>
-            {verMas ? 'Ocultar relaciones y notas' : `Relaciones y notas${nRelaciones ? ` (${nRelaciones} constructora${nRelaciones > 1 ? 's' : ''})` : ''}`}
-          </button>
-          {verMas && (
-            <>
-              <ListaRelaciones lado="instaladora" entidadId={empresa.id} />
-              {(() => {
-                const jefes = comercial.contactos.filter((k) => k.instaladoraIds.includes(empresa.id));
-                return jefes.length > 0 ? (
-                  <section className="bloque" aria-label="Jefes de obra que trabajan con ella">
-                    <h2>Jefes de obra que trabajan con ella</h2>
-                    <ul className="lista-simple">
-                      {jefes.map((k) => {
-                        const cons = comercial.constructoras.find((c) => c.id === k.empresaId);
-                        return (
-                          <li key={k.id}>
-                            {k.nombre}
-                            {cons && <> · <Link to={`/constructoras/${cons.id}`}>{cons.nombre}</Link></>}
-                            {k.telefonos[0] && <> · <a href={enlaceTelefono(k.telefonos[0])}>{k.telefonos[0]}</a></>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                ) : null;
-              })()}
-              <ContactosEmpresa empresaTipo="instaladora" empresaId={empresa.id} titulo="Responsables y contactos" rolPorDefecto="RESPONSABLE DE INSTALADORA" />
-              <Notas entidadTipo="instaladora" entidadId={empresa.id} />
-            </>
-          )}
-        </>
-      )}
     </section>
   );
 }

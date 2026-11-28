@@ -30,8 +30,8 @@ export function ListaRelaciones({ lado, entidadId }: Props) {
   const enlaceDe = (r: Relacion) => (lado === 'constructora' ? null : `/constructoras/${r.constructoraId}`);
 
   return (
-    <section className="bloque" aria-label={lado === 'constructora' ? 'Instaladoras relacionadas' : 'Constructoras relacionadas'}>
-      <h2>{lado === 'constructora' ? 'Instaladoras relacionadas' : 'Constructoras relacionadas'}</h2>
+    <section className="bloque" aria-label="Relaciones registradas">
+      <h2>Relaciones registradas</h2>
       {propias.length === 0 && <p className="nota">Sin relaciones registradas.</p>}
       <ul className="lista-relaciones">
         {propias.map((r) => (

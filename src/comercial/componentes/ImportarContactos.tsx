@@ -14,6 +14,7 @@ interface Props {
 
 interface Candidato extends ContactoImportado {
   elegido: boolean;
+  jefe: boolean;
   /** Nombre del contacto ya guardado con el mismo teléfono o email. */
   yaExiste?: string;
 }
@@ -47,7 +48,7 @@ export function ImportarContactos({ empresaTipo, empresaId, rol, onCerrar }: Pro
         const yaExiste = [...c.telefonos.map((t) => `t:${normalizarTelefono(t)}`), ...c.emails.map((e) => `e:${e}`)]
           .map((k) => existentes.get(k))
           .find(Boolean);
-        return { ...c, elegido: !yaExiste, yaExiste };
+        return { ...c, elegido: !yaExiste, jefe: rol === 'JEFE DE OBRA', yaExiste };
       }),
     );
   };
@@ -76,7 +77,7 @@ export function ImportarContactos({ empresaTipo, empresaId, rol, onCerrar }: Pro
       .filter((c) => c.elegido)
       .map((c) => ({
         nombre: c.nombre || c.telefonos[0] || c.emails[0],
-        rol,
+        rol: c.jefe ? ('JEFE DE OBRA' as const) : ('OTRO' as const),
         telefonos: c.telefonos,
         emails: c.emails,
         empresaTipo,
@@ -120,7 +121,7 @@ export function ImportarContactos({ empresaTipo, empresaId, rol, onCerrar }: Pro
       )}
       {candidatos && (
         <>
-          <p className="nota">Marca los que quieres guardar como «{rol.toLowerCase()}»:</p>
+          <p className="nota">Marca los que quieres guardar e indica si son jefes de obra:</p>
           <ul className="lista-importar">
             {candidatos.map((c, i) => (
               <li key={i}>
@@ -136,6 +137,16 @@ export function ImportarContactos({ empresaTipo, empresaId, rol, onCerrar }: Pro
                     {c.yaExiste && <small className="etiqueta-dup">Ya existe como «{c.yaExiste}»</small>}
                   </span>
                 </label>
+                {c.elegido && (
+                  <label className="casilla casilla-pequena">
+                    <input
+                      type="checkbox"
+                      checked={c.jefe}
+                      onChange={(e) => setCandidatos((xs) => xs!.map((x, j) => (j === i ? { ...x, jefe: e.target.checked } : x)))}
+                    />{' '}
+                    Jefe de obra
+                  </label>
+                )}
               </li>
             ))}
           </ul>

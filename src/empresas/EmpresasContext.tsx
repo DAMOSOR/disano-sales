@@ -18,9 +18,19 @@ interface EstadoEmpresas {
   /** true si los datos vienen de la copia local (p. ej. sin conexión). */
   desdeCache: boolean;
   actualizar: () => Promise<void>;
+  /** Relee la copia local (incluye altas/ediciones/bajas recién hechas) sin gastar lecturas. */
+  recargarLocal: () => Promise<void>;
 }
 
 const Contexto = createContext<EstadoEmpresas | null>(null);
+
+/** Convierte los documentos y oculta las instaladoras marcadas como eliminadas. */
+function aLista(docs: Array<{ id: string; data: () => Record<string, unknown> }>): Empresa[] {
+  return docs
+    .filter((d) => d.data().eliminada !== true)
+    .map((d) => documentoAEmpresa(d.id, d.data()))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
 
 function leerMarca(): number {
   try {
@@ -71,7 +81,7 @@ export function EmpresasProvider({ children }: { children: ReactNode }) {
         snap = forzarServidor ? await getDocsFromServer(ref) : await getDocs(ref);
         if (!snap.metadata.fromCache) guardarMarca(Date.now());
       }
-      setEmpresas(snap.docs.map((d) => documentoAEmpresa(d.id, d.data())).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+      setEmpresas(aLista(snap.docs));
       setDesdeCache(vieneDeCache || snap.metadata.fromCache);
       setActualizadoEn(leerMarca() ? new Date(leerMarca()) : null);
     } catch (e) {
@@ -87,9 +97,17 @@ export function EmpresasProvider({ children }: { children: ReactNode }) {
   }, [cargar]);
 
   const actualizar = useCallback(() => cargar(true), [cargar]);
+  const recargarLocal = useCallback(async () => {
+    if (!db) return;
+    try {
+      setEmpresas(aLista((await getDocsFromCache(collection(db, COLECCIONES.empresas))).docs));
+    } catch {
+      await cargar(true);
+    }
+  }, [cargar]);
 
   return (
-    <Contexto.Provider value={{ empresas, cargando, error, actualizadoEn, desdeCache, actualizar }}>
+    <Contexto.Provider value={{ empresas, cargando, error, actualizadoEn, desdeCache, actualizar, recargarLocal }}>
       {children}
     </Contexto.Provider>
   );

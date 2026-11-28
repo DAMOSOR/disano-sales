@@ -1,31 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
 import { guardarObra } from '../comercial/repositorio';
-import { ESTADOS_OBRA, PROVINCIAS, type EstadoObra, type Obra } from '../comercial/tipos';
-import { validarObra, type Errores } from '../comercial/validacion';
-import { CamposFormulario, aValores, numeroOpcional, type Campo } from '../comercial/componentes/Formulario';
+import { ESTADOS_OBRA, type EstadoObra, type Obra } from '../comercial/tipos';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { Notas } from '../comercial/componentes/Notas';
+import { enlaceTelefono } from '../mapa/busqueda';
 
-const CAMPOS: Campo[] = [
-  { nombre: 'nombre', etiqueta: 'Nombre de la obra', obligatorio: true },
-  { nombre: 'direccion', etiqueta: 'Dirección' },
-  { nombre: 'municipio', etiqueta: 'Municipio' },
-  { nombre: 'provincia', etiqueta: 'Provincia', tipo: 'select', opciones: PROVINCIAS, opcionVacia: '— Elige —' },
-  { nombre: 'promotor', etiqueta: 'Organismo promotor' },
-  { nombre: 'importe', etiqueta: 'Importe o presupuesto (€)', tipo: 'numero', ayuda: 'Solo si se conoce por una fuente.' },
-  { nombre: 'fechaAdjudicacion', etiqueta: 'Fecha de adjudicación', tipo: 'fecha' },
-  { nombre: 'estado', etiqueta: 'Estado de la obra', tipo: 'select', opciones: ESTADOS_OBRA },
-  { nombre: 'fuente', etiqueta: 'Fuente de información', obligatorio: true },
-  { nombre: 'enlaceExpediente', etiqueta: 'Enlace al expediente', tipo: 'url' },
-  { nombre: 'observaciones', etiqueta: 'Observaciones comerciales', tipo: 'textarea' },
-];
-
-const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-
+/**
+ * Obra: puede tener solo constructora, solo instaladora o ambas, y uno o varios jefes de obra.
+ * El formulario solo guarda sus propios campos; los datos anteriores (importe, promotor…) se conservan.
+ */
 export default function ObraPage() {
   const { id = 'nueva' } = useParams();
   const [params] = useSearchParams();
@@ -33,79 +20,76 @@ export default function ObraPage() {
   const navegar = useNavigate();
   const { usuario } = useAuth();
   const { empresas } = useEmpresas();
-  const { obras, constructoras, oportunidades, contactos, cargando } = useComercial();
+  const { obras, constructoras, contactos, oportunidades, cargando } = useComercial();
   const actual = esNueva ? undefined : obras.find((o) => o.id === id);
 
   const [editando, setEditando] = useState(esNueva);
-  const [valores, setValores] = useState<Record<string, string>>({ estado: 'EN ESTUDIO' });
-  const [constructoraIds, setConstructoraIds] = useState<string[]>([]);
-  const [instaladoraIds, setInstaladoraIds] = useState<string[]>([]);
+  const [nombre, setNombre] = useState('');
+  const [municipio, setMunicipio] = useState('');
+  const [estado, setEstado] = useState<EstadoObra>('EN ESTUDIO');
+  const [observaciones, setObservaciones] = useState('');
+  const [constructoraIds, setConstructoraIds] = useState<string[]>(params.get('constructora') ? [params.get('constructora')!] : []);
+  const [instaladoraIds, setInstaladoraIds] = useState<string[]>(params.get('instaladora') ? [params.get('instaladora')!] : []);
   const [jefeObraIds, setJefeObraIds] = useState<string[]>([]);
-  const [errores, setErrores] = useState<Errores>({});
+  const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const [fallo, setFallo] = useState('');
 
-  const empezarEdicion = (o?: Obra) => {
-    setValores({ estado: 'EN ESTUDIO', ...aValores(o ?? {}) });
-    setConstructoraIds(o?.constructoraIds ?? (params.get('constructora') ? [params.get('constructora')!] : []));
-    setInstaladoraIds(o?.instaladoraIds ?? []);
-    setJefeObraIds(o?.jefeObraIds ?? []);
-    setErrores({});
+  const empezarEdicion = (o: Obra) => {
+    setNombre(o.nombre);
+    setMunicipio(o.municipio ?? '');
+    setEstado(o.estado);
+    setObservaciones(o.observaciones ?? '');
+    setConstructoraIds(o.constructoraIds);
+    setInstaladoraIds(o.instaladoraIds);
+    setJefeObraIds(o.jefeObraIds);
+    setError('');
     setEditando(true);
   };
-  useEffect(() => {
-    if (esNueva) empezarEdicion();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [esNueva]);
+
+  // Jefes de obra posibles: los de las empresas elegidas (y los ya asignados).
+  const jefesPosibles = contactos.filter(
+    (k) =>
+      k.rol === 'JEFE DE OBRA' &&
+      ((k.empresaTipo === 'constructora' && constructoraIds.includes(k.empresaId ?? '')) ||
+        (k.empresaTipo === 'instaladora' && instaladoraIds.includes(k.empresaId ?? '')) ||
+        jefeObraIds.includes(k.id)),
+  );
 
   const guardar = async () => {
-    const datos: Omit<Obra, 'id'> = {
-      nombre: valores.nombre ?? '',
-      municipio: valores.municipio || undefined,
-      provincia: (valores.provincia || undefined) as Obra['provincia'],
-      direccion: valores.direccion || undefined,
-      constructoraIds,
-      instaladoraIds,
-      jefeObraIds,
-      promotor: valores.promotor || undefined,
-      importe: numeroOpcional(valores.importe),
-      fechaAdjudicacion: valores.fechaAdjudicacion || undefined,
-      estado: (valores.estado as EstadoObra) ?? 'EN ESTUDIO',
-      fuente: valores.fuente ?? '',
-      enlaceExpediente: valores.enlaceExpediente || undefined,
-      observaciones: valores.observaciones || undefined,
-    };
-    const e = validarObra(datos);
-    setErrores(e);
-    if (Object.keys(e).length) return;
+    if (!nombre.trim()) {
+      setError('Escribe el nombre de la obra.');
+      return;
+    }
+    setError('');
     setGuardando(true);
-    setFallo('');
     try {
-      const nuevoId = await guardarObra(esNueva ? null : id, datos, usuario?.email ?? undefined);
+      const nuevoId = await guardarObra(
+        esNueva ? null : id,
+        {
+          nombre,
+          municipio: municipio || undefined,
+          estado,
+          observaciones: observaciones || undefined,
+          constructoraIds,
+          instaladoraIds,
+          jefeObraIds,
+          ...(esNueva ? { fuente: 'Alta manual' } : {}),
+        },
+        usuario?.email ?? undefined,
+      );
       setEditando(false);
       if (esNueva) navegar(`/obras/${nuevoId}`, { replace: true });
     } catch {
-      setFallo('No se ha podido guardar. Comprueba la conexión.');
+      setError('No se ha podido guardar. Comprueba la conexión.');
     } finally {
       setGuardando(false);
     }
   };
 
-  if (!esNueva && !actual) {
-    return (
-      <section className="pagina">
-        <Link to="/seguimiento?pestana=obras">← Obras</Link>
-        <p className="nota">{cargando ? 'Cargando…' : 'No se encuentra esta obra.'}</p>
-      </section>
-    );
-  }
-
   if (editando) {
     return (
       <section className="pagina">
-        <Link to="/seguimiento?pestana=obras" onClick={() => !esNueva && setEditando(false)}>
-          ← Volver
-        </Link>
+        {esNueva ? <button type="button" className="enlace-boton" onClick={() => navegar(-1)}>← Volver</button> : <button type="button" className="enlace-boton" onClick={() => setEditando(false)}>← Volver</button>}
         <h1>{esNueva ? 'Nueva obra' : 'Editar obra'}</h1>
         <form
           className="formulario-bloque"
@@ -115,91 +99,94 @@ export default function ObraPage() {
             void guardar();
           }}
         >
-          <CamposFormulario campos={CAMPOS.slice(0, 4)} valores={valores} errores={errores} onCambio={(k, v) => setValores((x) => ({ ...x, [k]: v }))} />
-          <SelectorEmpresa etiqueta="Constructoras" multiple opciones={constructoras} seleccionados={constructoraIds} onCambio={setConstructoraIds} />
-          <SelectorEmpresa
-            etiqueta="Jefes de obra"
-            multiple
-            opciones={contactos.filter((k) => k.rol === 'JEFE DE OBRA' && (k.empresaTipo !== 'constructora' || constructoraIds.includes(k.empresaId ?? '') || jefeObraIds.includes(k.id)))}
-            seleccionados={jefeObraIds}
-            onCambio={setJefeObraIds}
-          />
-          {constructoraIds.length > 0 && contactos.every((k) => !(k.rol === 'JEFE DE OBRA' && constructoraIds.includes(k.empresaId ?? ''))) && (
-            <small className="ayuda">Esta constructora aún no tiene jefes de obra: añádelos desde su ficha.</small>
-          )}
-          <SelectorEmpresa etiqueta="Instaladoras eléctricas" multiple opciones={empresas} seleccionados={instaladoraIds} onCambio={setInstaladoraIds} />
-          <CamposFormulario campos={CAMPOS.slice(4)} valores={valores} errores={errores} onCambio={(k, v) => setValores((x) => ({ ...x, [k]: v }))} />
-          {fallo && <p className="error">{fallo}</p>}
-          <div className="botones-fila">
-            <button type="submit" className="boton" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-            {!esNueva && (
-              <button type="button" className="boton-secundario-claro" onClick={() => setEditando(false)}>
-                Cancelar
-              </button>
-            )}
+          <div className="campo">
+            <label htmlFor="obra-nombre">
+              Nombre de la obra <span className="obligatorio">*</span>
+            </label>
+            <input id="obra-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
           </div>
+          <div className="campo">
+            <label htmlFor="obra-municipio">Municipio</label>
+            <input id="obra-municipio" value={municipio} onChange={(e) => setMunicipio(e.target.value)} />
+          </div>
+          <div className="campo">
+            <label htmlFor="obra-estado">Estado</label>
+            <select id="obra-estado" value={estado} onChange={(e) => setEstado(e.target.value as EstadoObra)}>
+              {ESTADOS_OBRA.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <SelectorEmpresa etiqueta="Constructora" multiple opciones={constructoras} seleccionados={constructoraIds} onCambio={setConstructoraIds} />
+          <SelectorEmpresa etiqueta="Instaladora eléctrica" multiple opciones={empresas} seleccionados={instaladoraIds} onCambio={setInstaladoraIds} />
+          <SelectorEmpresa etiqueta="Jefes de obra" multiple opciones={jefesPosibles} seleccionados={jefeObraIds} onCambio={setJefeObraIds} />
+          {jefesPosibles.length === 0 && <small className="ayuda">Las empresas elegidas aún no tienen jefes de obra: añádelos desde su ficha.</small>}
+          <div className="campo">
+            <label htmlFor="obra-observaciones">Observaciones</label>
+            <textarea id="obra-observaciones" rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+          </div>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button type="submit" className="boton" disabled={guardando}>
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
         </form>
       </section>
     );
   }
 
-  // Recién creada: el documento llega de Firestore un instante después de guardar.
-  if (!actual) return <section className="pagina"><p className="nota">Guardando…</p></section>;
+  if (!actual) {
+    return (
+      <section className="pagina">
+        <Link to="/seguimiento?pestana=obras">← Obras</Link>
+        <p className="nota">{cargando ? 'Cargando…' : esNueva ? 'Guardando…' : 'No se encuentra esta obra.'}</p>
+      </section>
+    );
+  }
+
   const o = actual;
   const opsDe = oportunidades.filter((p) => p.obraId === o.id);
   return (
     <section className="pagina">
       <Link to="/seguimiento?pestana=obras">← Obras</Link>
       <h1>{o.nombre}</h1>
-      <p>
+      <p className="etiquetas">
         <span className="estado">{o.estado}</span>
+        {o.municipio && <span>{o.municipio}</span>}
       </p>
-      <dl className="ficha-datos">
-        {o.direccion && (<><dt>Dirección</dt><dd>{o.direccion}</dd></>)}
-        {(o.municipio || o.provincia) && (<><dt>Municipio</dt><dd>{[o.municipio, o.provincia].filter(Boolean).join(' · ')}</dd></>)}
-        {o.promotor && (<><dt>Promotor</dt><dd>{o.promotor}</dd></>)}
-        {o.importe !== undefined && (<><dt>Importe</dt><dd>{euros(o.importe)}</dd></>)}
-        {o.fechaAdjudicacion && (<><dt>Adjudicación</dt><dd>{o.fechaAdjudicacion}</dd></>)}
-        <dt>Fuente</dt><dd>{o.fuente}</dd>
-        {o.enlaceExpediente && (<><dt>Expediente</dt><dd><a href={o.enlaceExpediente} target="_blank" rel="noopener noreferrer">Abrir expediente</a></dd></>)}
-        {o.observaciones && (<><dt>Observaciones</dt><dd>{o.observaciones}</dd></>)}
-      </dl>
+      {o.observaciones && <p>{o.observaciones}</p>}
       <button type="button" className="boton-secundario-claro" onClick={() => empezarEdicion(o)}>
         Editar obra
       </button>
 
       <section className="bloque" aria-label="Empresas de la obra">
-        <h2>Empresas de la obra</h2>
-        <h3>Constructoras</h3>
-        {o.constructoraIds.length === 0 ? <p className="nota">Ninguna.</p> : (
+        <h3>Constructora</h3>
+        {o.constructoraIds.length === 0 ? <p className="nota">Sin asignar.</p> : (
           <ul className="lista-simple">
             {o.constructoraIds.map((cid) => (
               <li key={cid}><Link to={`/constructoras/${cid}`}>{constructoras.find((c) => c.id === cid)?.nombre ?? cid}</Link></li>
             ))}
           </ul>
         )}
+        <h3>Instaladora eléctrica</h3>
+        {o.instaladoraIds.length === 0 ? <p className="nota">Sin asignar.</p> : (
+          <ul className="lista-simple">
+            {o.instaladoraIds.map((iid) => {
+              const e = empresas.find((x) => x.id === iid);
+              return <li key={iid}><Link to={`/instaladoras/${iid}`}>{e?.nombre ?? iid}</Link>{e?.municipio && <small> · {e.municipio}</small>}</li>;
+            })}
+          </ul>
+        )}
         <h3>Jefes de obra</h3>
-        {o.jefeObraIds.length === 0 ? <p className="nota">Ninguno.</p> : (
+        {o.jefeObraIds.length === 0 ? <p className="nota">Sin asignar.</p> : (
           <ul className="lista-simple">
             {o.jefeObraIds.map((jid) => {
               const k = contactos.find((x) => x.id === jid);
               return (
                 <li key={jid}>
                   {k?.nombre ?? jid}
-                  {k?.telefonos[0] && <> · <a href={`tel:${k.telefonos[0].replace(/[^d+]/g, '')}`}>{k.telefonos[0]}</a></>}
+                  {k?.telefonos[0] && <> · <a href={enlaceTelefono(k.telefonos[0])}>{k.telefonos[0]}</a></>}
                 </li>
               );
-            })}
-          </ul>
-        )}
-        <h3>Instaladoras eléctricas</h3>
-        {o.instaladoraIds.length === 0 ? <p className="nota">Ninguna.</p> : (
-          <ul className="lista-simple">
-            {o.instaladoraIds.map((iid) => {
-              const e = empresas.find((x) => x.id === iid);
-              return <li key={iid}>{e?.nombre ?? iid}{e?.municipio && <small> · {e.municipio}</small>}</li>;
             })}
           </ul>
         )}

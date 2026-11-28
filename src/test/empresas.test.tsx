@@ -69,7 +69,7 @@ describe('pantalla Empresas', () => {
   it('lista todas, incluidas las que no tienen ubicación', () => {
     renderListado();
     const lista = screen.getByRole('list', { name: 'Listado de empresas' });
-    expect(within(lista).getAllByRole('button')).toHaveLength(4);
+    expect(within(lista).getAllByRole('link')).toHaveLength(4);
     expect(within(lista).getByText('PRUEBA Sin ubicación')).toBeInTheDocument();
     expect(screen.getByText(/4 empresas · 3 en el mapa · 1 sin ubicación verificada/)).toBeInTheDocument();
   });
@@ -78,20 +78,19 @@ describe('pantalla Empresas', () => {
     renderListado();
     fireEvent.click(screen.getByRole('button', { name: 'Sin ubicación' }));
     const lista = screen.getByRole('list', { name: 'Listado de empresas' });
-    expect(within(lista).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('PRUEBA Sin ubicación')]);
+    expect(within(lista).getAllByRole('link').map((b) => b.textContent)).toEqual([expect.stringContaining('PRUEBA Sin ubicación')]);
   });
 
-  it('muestra las cercanas ordenadas con distancia y abre la ficha', async () => {
+  it('muestra las cercanas ordenadas con distancia y enlaza a su ficha', async () => {
     gps.impl = async () => ({ lat: 39.47, lng: -0.37, precision: 20 });
     renderListado();
     fireEvent.click(screen.getByRole('button', { name: /Empresas cercanas/ }));
     const lista = await screen.findByRole('list', { name: 'Empresas cercanas' });
-    const items = within(lista).getAllByRole('button');
+    const items = within(lista).getAllByRole('link');
     expect(items.map((b) => b.querySelector('.lista-nombre')?.textContent)).toEqual(['PRUEBA Cercana', 'PRUEBA Media', 'PRUEBA Lejana']);
     expect(items[0]).toHaveTextContent('València');
-    fireEvent.click(items[0]);
-    expect(screen.getByRole('heading', { name: 'PRUEBA Cercana' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cómo llegar (Google Maps)' })).toBeInTheDocument();
+    // Cada fila abre la ficha completa de la instaladora.
+    expect(items[0]).toHaveAttribute('href', '/instaladoras/b');
   });
 
   it('si se deniega el GPS, avisa y el listado sigue funcionando', async () => {

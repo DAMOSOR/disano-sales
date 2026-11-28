@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 
 export const SECCIONES = [
   { ruta: '/mapa', etiqueta: 'Mapa', icono: '🗺️', tambien: [] },
-  { ruta: '/empresas', etiqueta: 'Empresas', icono: '🏢', tambien: [] },
+  { ruta: '/empresas', etiqueta: 'Empresas', icono: '🏢', tambien: ['/instaladoras'] },
   { ruta: '/constructoras', etiqueta: 'Constructoras', icono: '🏗️', tambien: [] },
   { ruta: '/licitaciones', etiqueta: 'Licitaciones', icono: '📄', tambien: [] },
   // Obras y oportunidades se gestionan dentro de Seguimiento.

@@ -24,6 +24,8 @@ export interface Empresa {
   };
   /** true si es un dato ficticio (solo en pruebas automáticas). */
   prueba?: boolean;
+  /** «Datos comprobados» marcado por el usuario. */
+  estadoVerificacion?: 'VERIFICADA';
   /** En el mapa: tipo de empresa (por defecto, instaladora). */
   tipo?: 'instaladora' | 'constructora';
 }

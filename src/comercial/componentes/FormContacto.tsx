@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
-import { useEmpresas } from '../../empresas/EmpresasContext';
 import { useComercial } from '../ComercialContext';
-import { asignarJefeObra, guardarContacto } from '../repositorio';
-import { ROLES_CONTACTO, type Contacto, type RolContacto } from '../tipos';
-import type { Errores } from '../validacion';
-import { CamposFormulario } from './Formulario';
+import { asignarJefeObra, eliminarContacto, guardarContacto } from '../repositorio';
+import type { Contacto, RolContacto } from '../tipos';
 import { SelectorEmpresa } from './SelectorEmpresa';
 
 interface Props {
@@ -16,69 +13,70 @@ interface Props {
   onCerrar: () => void;
 }
 
-const lista = (t: string | undefined) => (t ?? '').split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+const lista = (t: string) => t.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
 
-/** Alta/edición de una persona. Los jefes de obra pueden llevar varias obras e instaladoras. */
+/** Persona de la empresa: nombre, teléfonos, emails y, si es jefe de obra, las obras que lleva. */
 export function FormContacto({ contacto, empresaTipo, empresaId, rolPorDefecto, onCerrar }: Props) {
   const { usuario } = useAuth();
-  const { empresas } = useEmpresas();
   const { obras } = useComercial();
-  const [valores, setValores] = useState<Record<string, string>>({
-    nombre: contacto?.nombre ?? '',
-    rol: contacto?.rol ?? rolPorDefecto,
-    cargo: contacto?.cargo ?? '',
-    telefonos: (contacto?.telefonos ?? []).join('\n'),
-    emails: (contacto?.emails ?? []).join('\n'),
-    fuente: contacto?.fuente ?? 'Manual',
-    observaciones: contacto?.observaciones ?? '',
-  });
+  const [nombre, setNombre] = useState(contacto?.nombre ?? '');
+  const [telefonos, setTelefonos] = useState((contacto?.telefonos ?? []).join('\n'));
+  const [emails, setEmails] = useState((contacto?.emails ?? []).join('\n'));
+  const [esJefe, setEsJefe] = useState((contacto?.rol ?? rolPorDefecto) === 'JEFE DE OBRA');
   const obrasEmpresa = obras.filter((o) => (empresaTipo === 'constructora' ? o.constructoraIds : o.instaladoraIds).includes(empresaId));
   const obrasIniciales = contacto ? obras.filter((o) => o.jefeObraIds.includes(contacto.id)).map((o) => o.id) : [];
   const [obraIds, setObraIds] = useState<string[]>(obrasIniciales);
-  const [instaladoraIds, setInstaladoraIds] = useState<string[]>(contacto?.instaladoraIds ?? []);
-  const [errores, setErrores] = useState<Errores>({});
+  const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const [fallo, setFallo] = useState('');
-  const esJefe = valores.rol === 'JEFE DE OBRA';
+  const [confirmar, setConfirmar] = useState(false);
 
   const guardar = async () => {
-    const e: Errores = {};
-    if (!valores.nombre.trim()) e.nombre = 'El nombre es obligatorio.';
-    if (!valores.fuente.trim()) e.fuente = 'Indica de dónde sale el contacto.';
-    const emails = lista(valores.emails);
-    if (emails.some((m) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))) e.emails = 'Algún email no es válido.';
-    setErrores(e);
-    if (Object.keys(e).length) return;
+    if (!nombre.trim()) {
+      setError('Escribe el nombre.');
+      return;
+    }
+    const mails = lista(emails);
+    if (mails.some((m) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))) {
+      setError('Algún email no es válido.');
+      return;
+    }
+    setError('');
     setGuardando(true);
-    setFallo('');
     try {
+      const rol: RolContacto = esJefe ? 'JEFE DE OBRA' : contacto?.rol === 'JEFE DE OBRA' || !contacto ? 'OTRO' : contacto.rol;
       const id = await guardarContacto(
         contacto?.id ?? null,
         {
-          nombre: valores.nombre,
-          rol: valores.rol as RolContacto,
-          cargo: valores.cargo || undefined,
-          telefonos: lista(valores.telefonos),
-          emails,
-          empresaTipo,
-          empresaId,
-          instaladoraIds: esJefe ? instaladoraIds : contacto?.instaladoraIds ?? [],
-          fuente: valores.fuente,
-          observaciones: valores.observaciones || undefined,
+          nombre,
+          rol,
+          telefonos: lista(telefonos),
+          emails: mails,
+          ...(contacto ? {} : { empresaTipo, empresaId, instaladoraIds: [], fuente: 'Manual' }),
         },
         usuario?.email ?? undefined,
       );
-      if (esJefe) {
-        await asignarJefeObra(
-          id,
-          obraIds.filter((o) => !obrasIniciales.includes(o)),
-          obrasIniciales.filter((o) => !obraIds.includes(o)),
-        );
-      }
+      const finales = esJefe ? obraIds : [];
+      await asignarJefeObra(
+        id,
+        finales.filter((o) => !obrasIniciales.includes(o)),
+        obrasIniciales.filter((o) => !finales.includes(o)),
+      );
       onCerrar();
     } catch {
-      setFallo('No se ha podido guardar el contacto.');
+      setError('No se ha podido guardar el contacto.');
     } finally {
+      setGuardando(false);
+    }
+  };
+
+  const borrar = async () => {
+    if (!contacto) return;
+    setGuardando(true);
+    try {
+      await eliminarContacto(contacto.id, obrasIniciales);
+      onCerrar();
+    } catch {
+      setError('No se ha podido eliminar el contacto.');
       setGuardando(false);
     }
   };
@@ -93,28 +91,31 @@ export function FormContacto({ contacto, empresaTipo, empresaId, rolPorDefecto, 
       }}
     >
       <h3>{contacto ? 'Editar contacto' : 'Nuevo contacto'}</h3>
-      <CamposFormulario
-        valores={valores}
-        errores={errores}
-        onCambio={(k, v) => setValores((x) => ({ ...x, [k]: v }))}
-        campos={[
-          { nombre: 'nombre', etiqueta: 'Nombre', obligatorio: true },
-          { nombre: 'rol', etiqueta: 'Rol', tipo: 'select', opciones: ROLES_CONTACTO },
-          { nombre: 'cargo', etiqueta: 'Cargo' },
-          { nombre: 'telefonos', etiqueta: 'Teléfonos', tipo: 'textarea', ayuda: 'Uno por línea.' },
-          { nombre: 'emails', etiqueta: 'Emails', tipo: 'textarea', ayuda: 'Uno por línea.' },
-          { nombre: 'fuente', etiqueta: 'Fuente', obligatorio: true },
-          { nombre: 'observaciones', etiqueta: 'Observaciones', tipo: 'textarea' },
-        ]}
-      />
+      <div className="campo">
+        <label htmlFor="contacto-nombre">
+          Nombre <span className="obligatorio">*</span>
+        </label>
+        <input id="contacto-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" />
+      </div>
+      <div className="campo">
+        <label htmlFor="contacto-telefonos">Teléfonos</label>
+        <textarea id="contacto-telefonos" rows={2} value={telefonos} onChange={(e) => setTelefonos(e.target.value)} inputMode="tel" />
+        <small className="ayuda">Uno por línea.</small>
+      </div>
+      <div className="campo">
+        <label htmlFor="contacto-emails">Emails</label>
+        <textarea id="contacto-emails" rows={2} value={emails} onChange={(e) => setEmails(e.target.value)} inputMode="email" />
+      </div>
+      <label className="casilla">
+        <input type="checkbox" checked={esJefe} onChange={(e) => setEsJefe(e.target.checked)} /> Es jefe de obra
+      </label>
       {esJefe && (
         <>
           <SelectorEmpresa etiqueta="Obras que lleva" multiple opciones={obrasEmpresa} seleccionados={obraIds} onCambio={setObraIds} />
-          {obrasEmpresa.length === 0 && <small className="ayuda">Esta empresa aún no tiene obras registradas.</small>}
-          <SelectorEmpresa etiqueta="Instaladoras con las que trabaja" multiple opciones={empresas} seleccionados={instaladoraIds} onCambio={setInstaladoraIds} />
+          {obrasEmpresa.length === 0 && <small className="ayuda">Esta empresa aún no tiene obras: créalas con «+ Nueva obra».</small>}
         </>
       )}
-      {fallo && <p className="error">{fallo}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       <div className="botones-fila">
         <button type="submit" className="boton" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar contacto'}
@@ -122,6 +123,24 @@ export function FormContacto({ contacto, empresaTipo, empresaId, rolPorDefecto, 
         <button type="button" className="boton-secundario-claro" onClick={onCerrar}>
           Cancelar
         </button>
+        {contacto &&
+          (confirmar ? (
+            <div className="confirmar" role="alertdialog" aria-label={`¿Eliminar ${contacto.nombre}?`}>
+              <p>
+                ¿Eliminar a <strong>{contacto.nombre}</strong>? Se quitará de sus obras.
+              </p>
+              <button type="button" className="boton-peligro" disabled={guardando} onClick={() => void borrar()}>
+                Sí, eliminar
+              </button>
+              <button type="button" className="boton-secundario-claro" onClick={() => setConfirmar(false)}>
+                No
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="boton-peligro-texto" onClick={() => setConfirmar(true)}>
+              Eliminar contacto
+            </button>
+          ))}
       </div>
     </form>
   );
