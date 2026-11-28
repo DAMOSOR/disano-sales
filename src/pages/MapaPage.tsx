@@ -5,17 +5,46 @@ import { FichaEmpresa } from '../mapa/FichaEmpresa';
 import { buscarEmpresas } from '../mapa/busqueda';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { useEmpresas } from '../empresas/EmpresasContext';
+import { useComercialOpcional } from '../comercial/ComercialContext';
 import { distanciaKm } from '../empresas/distancia';
 import { tieneUbicacion } from '../empresas/tipos';
 import type { EmpresaMapa } from '../mapa/tipos';
 
 const MAX_RESULTADOS = 8;
+type Capa = 'instaladoras' | 'constructoras' | 'ambas';
 
 export default function MapaPage() {
   const { empresas, cargando, error } = useEmpresas();
+  const comercial = useComercialOpcional();
+  const [capa, setCapa] = useState<Capa>('ambas');
   // Solo empresas con coordenadas verificadas van al mapa.
-  const empresasMapa = useMemo(() => empresas.filter(tieneUbicacion), [empresas]);
-  const sinUbicacion = empresas.length - empresasMapa.length;
+  const instaladorasMapa = useMemo(() => empresas.filter(tieneUbicacion), [empresas]);
+  const constructorasMapa = useMemo<EmpresaMapa[]>(
+    () =>
+      (comercial?.constructoras ?? [])
+        .filter((c) => c.ubicacion)
+        .map((c) => ({
+          id: c.id,
+          nombre: c.nombre,
+          direccion: c.direccion,
+          cp: c.cp,
+          municipio: c.municipio,
+          provincia: c.provincia,
+          telefono: c.telefono,
+          email: c.email,
+          web: c.web,
+          fuente: c.fuente,
+          lat: c.ubicacion!.lat,
+          lng: c.ubicacion!.lng,
+          tipo: 'constructora' as const,
+        })),
+    [comercial?.constructoras],
+  );
+  const empresasMapa = useMemo(
+    () => (capa === 'instaladoras' ? instaladorasMapa : capa === 'constructoras' ? constructorasMapa : [...instaladorasMapa, ...constructorasMapa]),
+    [capa, instaladorasMapa, constructorasMapa],
+  );
+  const sinUbicacion = empresas.length - instaladorasMapa.length;
   const control = useRef<MapaControl>(null);
   const [params, setParams] = useSearchParams();
   const [consulta, setConsulta] = useState('');
@@ -33,17 +62,25 @@ export default function MapaPage() {
     control.current?.irAEmpresa(e);
   };
 
-  // Llegada desde el listado: /mapa?empresa=<id>
-  const idParam = params.get('empresa');
+  // Llegada desde una ficha: /mapa?empresa=<id> o /mapa?constructora=<id>
+  const idParam = params.get('empresa') ?? params.get('constructora');
+  const esConstructora = params.has('constructora');
   useEffect(() => {
-    if (!idParam || empresasMapa.length === 0) return;
-    const e = empresasMapa.find((x) => x.id === idParam);
+    if (!idParam) return;
+    const lista = esConstructora ? constructorasMapa : instaladorasMapa;
+    if (lista.length === 0) return;
+    const e = lista.find((x) => x.id === idParam);
     if (e) {
+      // Si el filtro la ocultaba, se muestra su capa.
+      if (capa !== 'ambas' && capa !== (esConstructora ? 'constructoras' : 'instaladoras')) {
+        setCapa('ambas');
+        return;
+      }
       setSeleccionada(e);
       control.current?.irAEmpresa(e);
     }
     setParams({}, { replace: true });
-  }, [idParam, empresasMapa, setParams]);
+  }, [idParam, esConstructora, constructorasMapa, instaladorasMapa, capa, setParams]);
 
   const miUbicacion = async () => {
     setAviso('');
@@ -102,7 +139,7 @@ export default function MapaPage() {
           <span className="error">{error}</span>
         ) : (
           <>
-            {empresasMapa.length} empresas en el mapa
+            {instaladorasMapa.length} instaladoras · {constructorasMapa.length} constructoras en el mapa
             {sinUbicacion > 0 && (
               <>
                 {' · '}
@@ -112,6 +149,22 @@ export default function MapaPage() {
           </>
         )}
       </p>
+
+      <div className="filtros filtros-mapa" role="group" aria-label="Qué empresas mostrar">
+        {(
+          [
+            ['instaladoras', 'Instaladoras'],
+            ['constructoras', 'Constructoras'],
+            ['ambas', 'Ambas'],
+          ] as const
+        ).map(([valor, texto]) => (
+          <button key={valor} type="button" className={`filtro ${capa === valor ? 'filtro-activo' : ''}`} aria-pressed={capa === valor} onClick={() => setCapa(valor)}>
+            {valor === 'instaladoras' && <span className="leyenda leyenda-instaladora" aria-hidden="true" />}
+            {valor === 'constructoras' && <span className="leyenda leyenda-constructora" aria-hidden="true" />}
+            {texto}
+          </button>
+        ))}
+      </div>
 
       <div className="mapa-contenedor">
         <MapaLeaflet

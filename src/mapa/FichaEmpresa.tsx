@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useComercialOpcional } from '../comercial/ComercialContext';
+import { ListaRelaciones } from '../comercial/componentes/ListaRelaciones';
+import { Notas } from '../comercial/componentes/Notas';
 import {
   enlaceBuscarDireccion,
   enlaceComoLlegar,
@@ -22,6 +26,10 @@ interface Props {
 export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
   const conUbicacion = tieneUbicacion(empresa);
   const lugar = [empresa.cp, empresa.municipio].filter(Boolean).join(' ');
+  const comercial = useComercialOpcional();
+  const esConstructora = empresa.tipo === 'constructora';
+  const [verMas, setVerMas] = useState(false);
+  const nRelaciones = comercial?.relaciones.filter((r) => r.instaladoraId === empresa.id && r.estado !== 'DESCARTADA').length ?? 0;
   return (
     <section className="ficha" aria-label={`Ficha de ${empresa.nombre}`}>
       <div className="ficha-cabecera">
@@ -30,6 +38,7 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
           ✕
         </button>
       </div>
+      <p className={`etiqueta-tipo ${esConstructora ? 'tipo-constructora' : 'tipo-instaladora'}`}>{esConstructora ? 'Constructora' : 'Instaladora eléctrica'}</p>
       {empresa.prueba && <p className="etiqueta-prueba">Empresa ficticia de prueba</p>}
       {empresa.duplicado && (
         <p className="etiqueta-duplicado">
@@ -96,6 +105,11 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
       </dl>
       {!conUbicacion && <p className="nota ficha-nota">Ubicación sin verificar: no aparece en el mapa.</p>}
       <div className="ficha-botones">
+        {esConstructora && (
+          <Link className="boton boton-enlace" to={`/constructoras/${encodeURIComponent(empresa.id)}`}>
+            Abrir ficha completa
+          </Link>
+        )}
         {conUbicacion ? (
           <>
             <a className="boton boton-enlace" href={enlaceComoLlegar(empresa.lat, empresa.lng)} target="_blank" rel="noopener noreferrer">
@@ -124,6 +138,20 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
           )
         )}
       </div>
+      {/* Instaladoras: relaciones con constructoras y notas comerciales (solo dentro de la app con sesión). */}
+      {comercial && !esConstructora && (
+        <>
+          <button type="button" className="enlace-boton ver-mas" aria-expanded={verMas} onClick={() => setVerMas((v) => !v)}>
+            {verMas ? 'Ocultar relaciones y notas' : `Relaciones y notas${nRelaciones ? ` (${nRelaciones} constructora${nRelaciones > 1 ? 's' : ''})` : ''}`}
+          </button>
+          {verMas && (
+            <>
+              <ListaRelaciones lado="instaladora" entidadId={empresa.id} />
+              <Notas entidadTipo="instaladora" entidadId={empresa.id} />
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 }

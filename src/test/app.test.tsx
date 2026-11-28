@@ -43,13 +43,13 @@ describe('mensajes de error de autenticación', () => {
 });
 
 describe('navegación móvil', () => {
-  it('muestra los cuatro módulos y redirige a Mapa por defecto', async () => {
+  it('muestra los cinco módulos y redirige a Mapa por defecto', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Rutas />
       </MemoryRouter>,
     );
-    for (const nombre of ['Mapa', 'Empresas', 'Licitaciones', 'Seguimiento']) {
+    for (const nombre of ['Mapa', 'Empresas', 'Constructoras', 'Licitaciones', 'Seguimiento']) {
       expect(screen.getByRole('link', { name: new RegExp(nombre) })).toBeInTheDocument();
     }
     expect(await screen.findByRole('heading', { name: 'Mapa' })).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe('navegación móvil', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar empresa o municipio' })).toBeInTheDocument();
     // Ya no hay datos de prueba: el mapa solo cuenta las empresas con ubicación verificada.
     expect(screen.queryByText(/DATOS DE PRUEBA/)).not.toBeInTheDocument();
-    expect(screen.getByText(/1 empresas en el mapa/)).toBeInTheDocument();
+    expect(screen.getByText(/1 instaladoras · 0 constructoras en el mapa/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '1 sin ubicación verificada' })).toHaveAttribute('href', '/empresas?filtro=sin-ubicacion');
   });
 

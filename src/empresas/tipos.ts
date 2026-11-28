@@ -24,6 +24,8 @@ export interface Empresa {
   };
   /** true si es un dato ficticio (solo en pruebas automáticas). */
   prueba?: boolean;
+  /** En el mapa: tipo de empresa (por defecto, instaladora). */
+  tipo?: 'instaladora' | 'constructora';
 }
 
 /** Empresa con coordenadas verificadas: la única que puede ir al mapa. */

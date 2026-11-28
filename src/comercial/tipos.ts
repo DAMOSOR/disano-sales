@@ -1,0 +1,123 @@
+/**
+ * Modelo de datos comercial (Fase 4). Colecciones de Firestore:
+ *  - constructoras   · empresas constructoras (alta manual o importación de un listado facilitado)
+ *  - relaciones      · constructora ↔ instaladora, SIEMPRE con fuente (evidencia)
+ *  - obras           · obras con varias empresas relacionadas
+ *  - oportunidades   · oportunidades de iluminación DISANO
+ *  - notas           · notas comerciales (solo se añaden; no se borran desde la app)
+ * La colección "empresas" (instaladoras) no se modifica.
+ */
+
+export const PROVINCIAS = ['Valencia', 'Castellón'] as const;
+export type Provincia = (typeof PROVINCIAS)[number];
+
+export const ESTADOS_VERIFICACION = ['PENDIENTE DE VERIFICAR', 'VERIFICADA'] as const;
+export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
+
+export interface Ubicacion {
+  lat: number;
+  lng: number;
+  origen: string;
+}
+
+export interface Constructora {
+  id: string;
+  nombre: string;
+  cif?: string;
+  direccion?: string;
+  cp?: string;
+  municipio?: string;
+  provincia?: Provincia;
+  telefono?: string;
+  email?: string;
+  web?: string;
+  contacto?: string;
+  fuente: string;
+  observaciones?: string;
+  estadoVerificacion: EstadoVerificacion;
+  /** Solo si la dirección se verificó al portal exacto. */
+  ubicacion?: Ubicacion;
+}
+
+export const ESTADOS_RELACION = ['PENDIENTE DE CONFIRMACIÓN', 'VERIFICADA', 'DESCARTADA'] as const;
+export type EstadoRelacion = (typeof ESTADOS_RELACION)[number];
+
+export const TIPOS_RELACION = [
+  'Subcontrata eléctrica en obra',
+  'Colaboración habitual',
+  'Colaboración puntual',
+  'Otra',
+] as const;
+
+export interface Relacion {
+  id: string;
+  constructoraId: string;
+  instaladoraId: string;
+  obraId?: string;
+  tipo: string;
+  /** Evidencia de la relación: obligatoria. */
+  fuente: string;
+  /** AAAA-MM-DD */
+  fechaComprobacion?: string;
+  observaciones?: string;
+  estado: EstadoRelacion;
+}
+
+export const ESTADOS_OBRA = [
+  'EN ESTUDIO',
+  'LICITACIÓN PUBLICADA',
+  'ADJUDICADA',
+  'EN EJECUCIÓN',
+  'FINALIZADA',
+  'DESCARTADA',
+] as const;
+export type EstadoObra = (typeof ESTADOS_OBRA)[number];
+
+export interface Obra {
+  id: string;
+  nombre: string;
+  municipio?: string;
+  provincia?: Provincia;
+  direccion?: string;
+  constructoraIds: string[];
+  instaladoraIds: string[];
+  promotor?: string;
+  importe?: number;
+  /** AAAA-MM-DD */
+  fechaAdjudicacion?: string;
+  estado: EstadoObra;
+  fuente: string;
+  enlaceExpediente?: string;
+  observaciones?: string;
+}
+
+export const POTENCIALES = ['SIN VALORAR', 'BAJO', 'MEDIO', 'ALTO'] as const;
+export const ESTADOS_OPORTUNIDAD = ['NUEVA', 'EN CONTACTO', 'OFERTA ENVIADA', 'GANADA', 'PERDIDA', 'DESCARTADA'] as const;
+export type EstadoOportunidad = (typeof ESTADOS_OPORTUNIDAD)[number];
+
+export interface Oportunidad {
+  id: string;
+  obraId?: string;
+  constructoraId?: string;
+  instaladoraId?: string;
+  contacto?: string;
+  potencial: (typeof POTENCIALES)[number];
+  importeEstimado?: number;
+  estado: EstadoOportunidad;
+  proximaAccion?: string;
+  /** AAAA-MM-DD */
+  fechaProximaAccion?: string;
+  observaciones?: string;
+}
+
+export type TipoEntidad = 'constructora' | 'instaladora' | 'obra' | 'oportunidad';
+
+export interface Nota {
+  id: string;
+  entidadTipo: TipoEntidad;
+  entidadId: string;
+  texto: string;
+  autor?: string;
+  /** Milisegundos (se guarda como marca de tiempo del servidor). */
+  creadaEn?: number;
+}

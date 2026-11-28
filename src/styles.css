@@ -392,3 +392,89 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
   background: rgba(0, 0, 0, 0.35);
 }
 .ficha-fondo .ficha { position: fixed; }
+
+/* ---------- Fase 4: Constructoras, obras y oportunidades ---------- */
+
+.nav-inferior { grid-template-columns: repeat(5, 1fr); }
+.nav-boton { font-size: 11.5px; padding: 0 2px; text-align: center; }
+
+.marcador-constructora { background: #e07b00; border-radius: 4px; }
+.leyenda { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 2px solid #fff; box-shadow: 0 0 0 1px #999; }
+.leyenda-instaladora { background: var(--azul); border-radius: 50%; }
+.leyenda-constructora { background: #e07b00; border-radius: 2px; }
+.filtros-mapa { padding: 6px 8px; background: #fff; border-bottom: 1px solid #ddd; justify-content: center; }
+.filtros-mapa .filtro { min-height: 36px; font-size: 14px; padding: 0 10px; }
+
+.etiqueta-tipo { display: inline-block; margin: 4px 0 0; padding: 1px 8px; font-size: 12px; font-weight: 700; border-radius: 4px; }
+.tipo-instaladora { color: var(--azul); background: var(--azul-claro); }
+.tipo-constructora { color: #7a4100; background: #ffe8c2; }
+.ver-mas { display: block; margin-top: 12px; min-height: 40px; }
+
+.espacio-arriba { margin-top: 12px; }
+.vacio { margin: 16px 0; padding: 12px; background: #f6f6f6; border-radius: 8px; }
+.etiqueta-info { padding: 1px 6px; font-size: 12px; border-radius: 4px; background: var(--azul-claro); color: var(--azul); }
+
+.lista-empresas a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 60px;
+  padding: 10px 4px;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid #eee;
+}
+
+.boton-enlace { width: 100%; }
+.pagina > .boton-enlace { margin-top: 8px; }
+
+.formulario-bloque { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.formulario-bloque h3 { margin: 0; }
+.campo { display: flex; flex-direction: column; gap: 4px; }
+.campo label { font-weight: 600; }
+.campo input, .campo select, .campo textarea, .bloque textarea {
+  width: 100%;
+  font-size: 17px;
+  font-family: inherit;
+  padding: 12px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  background: #fff;
+}
+.campo [aria-invalid='true'] { border-color: var(--rojo); }
+.obligatorio { color: var(--rojo); }
+.ayuda { color: var(--gris); font-size: 13px; }
+.botones-fila { display: flex; flex-direction: column; gap: 8px; }
+.bloque-ubicacion { padding: 10px; background: #f6f6f6; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+.bloque-ubicacion p { margin: 0; }
+
+.bloque { margin-top: 20px; padding-top: 12px; border-top: 1px solid #ddd; display: flex; flex-direction: column; gap: 8px; }
+.bloque h2 { margin: 0; font-size: 18px; }
+.bloque h3 { margin: 8px 0 0; font-size: 15px; color: var(--gris); }
+
+.lista-notas, .lista-relaciones, .lista-simple { list-style: none; margin: 0; padding: 0; }
+.lista-notas li { padding: 10px; margin-bottom: 8px; background: #fffbe6; border-radius: 8px; }
+.lista-notas p { margin: 0 0 4px; white-space: pre-wrap; }
+.lista-notas small { color: var(--gris); }
+.lista-relaciones li { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.lista-relaciones li > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lista-relaciones small { color: var(--gris); }
+.lista-simple li { padding: 8px 0; border-bottom: 1px solid #eee; }
+
+.estado { display: inline-block; padding: 1px 8px; font-size: 12px; font-weight: 700; border-radius: 4px; background: #eee; color: #444; }
+.estado-ok { background: #d9f2df; color: #1b5e2b; }
+.estado-pendiente { background: #fff0cc; color: #7a4100; }
+.estado-descartado { background: #eee; color: #777; text-decoration: line-through; }
+
+.selector { position: relative; }
+.seleccionados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.seleccionados li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--azul-claro); border-radius: 8px; }
+.seleccionados button { min-width: 40px; min-height: 40px; font-size: 18px; background: #fff; border: none; border-radius: 50%; }
+.selector-resultados { list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; border-radius: 8px; max-height: 50vh; overflow-y: auto; }
+.selector-resultados button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 52px; padding: 8px 12px; text-align: left; font-size: 16px; background: #fff; border: none; border-bottom: 1px solid #eee; }
+.selector-resultados span { color: var(--gris); font-size: 14px; }
+
+.pestanas { display: flex; gap: 8px; }
+.pestanas .filtro { flex: 1; min-height: 48px; font-size: 16px; }
+.casilla { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 15px; }
+.casilla input { width: 22px; height: 22px; }

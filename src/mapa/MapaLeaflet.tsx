@@ -34,7 +34,12 @@ interface Props {
 }
 
 function icono(empresa: EmpresaMapa, seleccionada: boolean): L.DivIcon {
-  const clases = ['marcador', empresa.prueba ? 'marcador-prueba' : '', seleccionada ? 'marcador-activo' : '']
+  const clases = [
+    'marcador',
+    empresa.tipo === 'constructora' ? 'marcador-constructora' : '',
+    empresa.prueba ? 'marcador-prueba' : '',
+    seleccionada ? 'marcador-activo' : '',
+  ]
     .filter(Boolean)
     .join(' ');
   return L.divIcon({ className: clases, iconSize: [26, 26], iconAnchor: [13, 13] });

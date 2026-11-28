@@ -1,13 +1,13 @@
-/**
- * Nombres de las colecciones de Firestore previstas.
- * Se definen aquí para usarlos de forma coherente en fases posteriores.
- * En la FASE 1 todavía no se lee ni escribe ningún dato.
- */
+/** Nombres de las colecciones de Firestore. */
 export const COLECCIONES = {
+  /** Instaladoras eléctricas (Fase 3). */
   empresas: 'empresas',
   constructoras: 'constructoras',
+  relaciones: 'relaciones',
+  obras: 'obras',
+  oportunidades: 'oportunidades',
+  notas: 'notas',
+  /** Reservadas para fases futuras. */
   licitaciones: 'licitaciones',
   adjudicaciones: 'adjudicaciones',
-  obras: 'obras',
-  notas: 'notas',
 } as const;
