@@ -63,7 +63,7 @@ export default function EmpresasPage() {
 
   return (
     <section className="pagina empresas-pagina">
-      <h1>Empresas</h1>
+      <h1>Instaladoras</h1>
       <Link className="boton boton-enlace" to="/instaladoras/nueva">
         + Nueva instaladora
       </Link>
@@ -87,7 +87,7 @@ export default function EmpresasPage() {
           <input
             className="campo-busqueda"
             type="search"
-            placeholder="Buscar empresa o municipio"
+            placeholder="Buscar instaladora o municipio"
             aria-label="Buscar en el listado"
             value={consulta}
             onChange={(e) => {
@@ -103,7 +103,7 @@ export default function EmpresasPage() {
               </button>
             ) : (
               <button type="button" className="boton" onClick={() => void buscarCercanas()} disabled={buscandoGps}>
-                {buscandoGps ? 'Buscando tu posición…' : '📍 Empresas cercanas'}
+                {buscandoGps ? 'Buscando tu posición…' : '📍 Instaladoras cercanas'}
               </button>
             )}
           </div>
@@ -117,7 +117,7 @@ export default function EmpresasPage() {
           {modoCercanas ? (
             <>
               <p className="nota">Las {cercanas.length} más cercanas con ubicación verificada (distancia en línea recta):</p>
-              <ul className="lista-empresas" aria-label="Empresas cercanas">
+              <ul className="lista-empresas" aria-label="Instaladoras cercanas">
                 {cercanas.map(({ empresa, km }) => (
                   <li key={empresa.id}>
                     <Link className="fila-lista" to={`/instaladoras/${empresa.id}`}>

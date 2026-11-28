@@ -84,8 +84,8 @@ describe('pantalla Empresas', () => {
   it('muestra las cercanas ordenadas con distancia y enlaza a su ficha', async () => {
     gps.impl = async () => ({ lat: 39.47, lng: -0.37, precision: 20 });
     renderListado();
-    fireEvent.click(screen.getByRole('button', { name: /Empresas cercanas/ }));
-    const lista = await screen.findByRole('list', { name: 'Empresas cercanas' });
+    fireEvent.click(screen.getByRole('button', { name: /Instaladoras cercanas/ }));
+    const lista = await screen.findByRole('list', { name: 'Instaladoras cercanas' });
     const items = within(lista).getAllByRole('link');
     expect(items.map((b) => b.querySelector('.lista-nombre')?.textContent)).toEqual(['PRUEBA Cercana', 'PRUEBA Media', 'PRUEBA Lejana']);
     expect(items[0]).toHaveTextContent('València');
@@ -103,7 +103,7 @@ describe('pantalla Empresas', () => {
       value: { getCurrentPosition: (_ok: unknown, error: (e: { code: number }) => void) => error({ code: 1 }) },
     });
     renderListado();
-    fireEvent.click(screen.getByRole('button', { name: /Empresas cercanas/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Instaladoras cercanas/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Permiso de ubicación denegado');
     vi.unstubAllGlobals();
     expect(screen.getByRole('list', { name: 'Listado de empresas' })).toBeInTheDocument();

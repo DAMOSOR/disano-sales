@@ -4,6 +4,7 @@ import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
 import { ESTADOS_OBRA, type Oportunidad } from '../comercial/tipos';
 import { buscarEmpresas } from '../mapa/busqueda';
+import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 
 const CERRADAS = ['GANADA', 'PERDIDA', 'DESCARTADA'];
 
@@ -80,9 +81,28 @@ function ListaOportunidades() {
 
 function ListaObras() {
   const { obras, constructoras, cargando, error } = useComercial();
+  const { empresas } = useEmpresas();
   const [consulta, setConsulta] = useState('');
   const [estado, setEstado] = useState('');
-  const lista = useMemo(() => buscarEmpresas(estado ? obras.filter((o) => o.estado === estado) : obras, consulta), [obras, estado, consulta]);
+  // Empresa elegida: "c:<id>" constructora, "i:<id>" instaladora.
+  const [empresa, setEmpresa] = useState<string[]>([]);
+  const opciones = useMemo(
+    () => [
+      ...constructoras.map((c) => ({ id: `c:${c.id}`, nombre: c.nombre, municipio: ['Constructora', c.municipio].filter(Boolean).join(' · ') })),
+      ...empresas.map((e) => ({ id: `i:${e.id}`, nombre: e.nombre, municipio: ['Instaladora', e.municipio].filter(Boolean).join(' · ') })),
+    ],
+    [constructoras, empresas],
+  );
+  const elegida = empresa[0];
+  const lista = useMemo(() => {
+    let base = estado ? obras.filter((o) => o.estado === estado) : obras;
+    if (elegida) {
+      const id = elegida.slice(2);
+      base = base.filter((o) => (elegida.startsWith('c:') ? o.constructoraIds : o.instaladoraIds).includes(id));
+    }
+    return buscarEmpresas(base, consulta);
+  }, [obras, estado, consulta, elegida]);
+  const nombreInstaladora = (id: string) => empresas.find((e) => e.id === id)?.nombre ?? id;
 
   return (
     <>
@@ -93,6 +113,13 @@ function ListaObras() {
       {error && <p className="error">{error}</p>}
       {obras.length > 0 && (
         <>
+          <SelectorEmpresa etiqueta="Obras de una constructora o instaladora" opciones={opciones} seleccionados={empresa} onCambio={setEmpresa} />
+          {elegida && (
+            <p className="nota">
+              {lista.length} obra{lista.length === 1 ? '' : 's'} ·{' '}
+              <Link to={`${elegida.startsWith('c:') ? '/constructoras' : '/instaladoras'}/${elegida.slice(2)}`}>Abrir su ficha</Link>
+            </p>
+          )}
           <input className="campo-busqueda espacio-arriba" type="search" placeholder="Buscar obra o municipio" aria-label="Buscar obra o municipio" value={consulta} onChange={(e) => setConsulta(e.target.value)} />
           <select className="campo-busqueda espacio-arriba" aria-label="Estado de la obra" value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="">Todos los estados</option>
@@ -102,7 +129,7 @@ function ListaObras() {
           </select>
         </>
       )}
-      {!cargando && lista.length === 0 && <p className="nota vacio">No hay obras registradas.</p>}
+      {!cargando && lista.length === 0 && <p className="nota vacio">{obras.length ? 'Ninguna obra con estos filtros.' : 'No hay obras registradas.'}</p>}
       <ul className="lista-empresas" aria-label="Obras">
         {lista.map((o) => (
           <li key={o.id}>
@@ -113,6 +140,9 @@ function ListaObras() {
                 {o.municipio && <span>{o.municipio}</span>}
                 {o.constructoraIds.map((cid) => (
                   <span key={cid} className="etiqueta-info">{constructoras.find((c) => c.id === cid)?.nombre ?? cid}</span>
+                ))}
+                {o.instaladoraIds.map((iid) => (
+                  <span key={iid} className="etiqueta-info">{nombreInstaladora(iid)}</span>
                 ))}
               </span>
             </Link>

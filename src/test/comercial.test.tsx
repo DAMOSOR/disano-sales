@@ -75,6 +75,7 @@ vi.mock('../mapa/MapaLeaflet', () => ({
 import EmpresaFichaPage from '../pages/EmpresaFichaPage';
 import ConstructorasPage from '../pages/ConstructorasPage';
 import ObraPage from '../pages/ObraPage';
+import SeguimientoPage from '../pages/SeguimientoPage';
 import MapaPage from '../pages/MapaPage';
 import { FormRelacion } from '../comercial/componentes/FormRelacion';
 
@@ -441,5 +442,29 @@ describe('ficha de instaladora', () => {
     fireEvent.click(within(obras).getByRole('button', { name: 'Sin jefe' }));
     expect(within(obras).getByText('PRUEBA Nave sin constructora')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Constructoras relacionadas' })).toHaveTextContent('PRUEBA Construcciones Alfa');
+  });
+});
+
+describe('seguimiento: obras de una empresa', () => {
+  it('busca una constructora o instaladora y muestra solo sus obras', () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.obras = [
+      OBRA,
+      { ...OBRA, id: 'o2', nombre: 'PRUEBA Nave sin constructora', constructoraIds: [], instaladoraIds: ['aiecs-2'], jefeObraIds: [] },
+    ];
+    enRuta('/seguimiento?pestana=obras', '/seguimiento', <SeguimientoPage />);
+    const lista = () => screen.getByRole('list', { name: 'Obras' });
+    expect(within(lista()).getAllByRole('link')).toHaveLength(2);
+
+    const buscador = screen.getByLabelText('Obras de una constructora o instaladora');
+    fireEvent.change(buscador, { target: { value: 'instaladora dos' } });
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Dos/ }));
+    expect(within(lista()).getAllByRole('link').map((a) => a.textContent)).toEqual([expect.stringContaining('PRUEBA Nave sin constructora')]);
+    expect(screen.getByRole('link', { name: 'Abrir su ficha' })).toHaveAttribute('href', '/instaladoras/aiecs-2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar PRUEBA Instaladora Dos' }));
+    fireEvent.change(screen.getByLabelText('Obras de una constructora o instaladora'), { target: { value: 'alfa' } });
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Construcciones Alfa/ }));
+    expect(within(lista()).getAllByRole('link').map((a) => a.textContent)).toEqual([expect.stringContaining('PRUEBA Hospital')]);
   });
 });

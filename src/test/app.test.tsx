@@ -49,7 +49,7 @@ describe('navegación móvil', () => {
         <Rutas />
       </MemoryRouter>,
     );
-    for (const nombre of ['Mapa', 'Empresas', 'Constructoras', 'Licitaciones', 'Seguimiento']) {
+    for (const nombre of ['Mapa', 'Instaladoras', 'Constructoras', 'Licitaciones', 'Seguimiento']) {
       expect(screen.getByRole('link', { name: new RegExp(nombre) })).toBeInTheDocument();
     }
     expect(await screen.findByRole('heading', { name: 'Mapa' })).toBeInTheDocument();
@@ -61,13 +61,13 @@ describe('navegación móvil', () => {
     expect(screen.getByRole('link', { name: '1 sin ubicación verificada' })).toHaveAttribute('href', '/empresas?filtro=sin-ubicacion');
   });
 
-  it('abre el módulo Empresas con el listado completo', async () => {
+  it('abre el módulo Instaladoras con el listado completo', async () => {
     render(
       <MemoryRouter initialEntries={['/empresas']}>
         <Rutas />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('heading', { name: 'Empresas' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Instaladoras' })).toBeInTheDocument();
     expect(screen.getByText('PRUEBA Sin ubicación')).toBeInTheDocument();
   });
 

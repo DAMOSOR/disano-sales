@@ -153,7 +153,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
 
   return (
     <section className="pagina">
-      <Link to={LISTA[tipo]}>← {tipo === 'constructora' ? 'Constructoras' : 'Empresas'}</Link>
+      <Link to={LISTA[tipo]}>← {tipo === 'constructora' ? 'Constructoras' : 'Instaladoras'}</Link>
       <h1>{v.nombre}</h1>
       <p className="etiquetas">
         <span className={`etiqueta-tipo ${tipo === 'constructora' ? 'tipo-constructora' : 'tipo-instaladora'}`}>{tipo === 'constructora' ? 'Constructora' : 'Instaladora eléctrica'}</span>
