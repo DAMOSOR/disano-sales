@@ -9,6 +9,9 @@ import { verificarDireccion } from '../comercial/verificarDireccion';
 import { CamposFormulario, aValores, type Campo } from '../comercial/componentes/Formulario';
 import { ListaRelaciones } from '../comercial/componentes/ListaRelaciones';
 import { Notas } from '../comercial/componentes/Notas';
+import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
+import { instaladorasDeConstructora } from '../comercial/resumenConstructora';
+import { useEmpresas } from '../empresas/EmpresasContext';
 import { enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 
 const CAMPOS: Campo[] = [
@@ -33,7 +36,8 @@ export default function ConstructoraPage() {
   const esNueva = id === 'nueva';
   const navegar = useNavigate();
   const { usuario } = useAuth();
-  const { constructoras, obras, cargando } = useComercial();
+  const { constructoras, obras, relaciones, contactos, cargando } = useComercial();
+  const { empresas } = useEmpresas();
   const actual = esNueva ? undefined : constructoras.find((c) => c.id === id);
 
   const [editando, setEditando] = useState(esNueva);
@@ -157,6 +161,10 @@ export default function ConstructoraPage() {
   if (!actual) return <section className="pagina"><p className="nota">Guardando…</p></section>;
   const c = actual;
   const obrasDe = obras.filter((o) => o.constructoraIds.includes(c.id));
+  const jefes = contactos.filter((k) => k.empresaTipo === 'constructora' && k.empresaId === c.id);
+  const vinculadas = instaladorasDeConstructora(c.id, relaciones, obras, contactos);
+  const nombreInst = (id: string) => empresas.find((e) => e.id === id);
+  const nombreContacto = (id: string) => contactos.find((k) => k.id === id)?.nombre ?? id;
   const lugar = [c.cp, c.municipio, c.provincia].filter(Boolean).join(' · ');
   return (
     <section className="pagina">
@@ -165,52 +173,92 @@ export default function ConstructoraPage() {
       <p className="nota">
         {c.estadoVerificacion === 'VERIFICADA' ? 'Datos verificados' : 'Datos pendientes de verificar'} · Fuente: {c.fuente}
       </p>
-      <dl className="ficha-datos">
-        {c.cif && (<><dt>CIF</dt><dd>{c.cif}</dd></>)}
-        {c.direccion && (<><dt>Dirección</dt><dd>{c.direccion}</dd></>)}
-        {lugar && (<><dt>Municipio</dt><dd>{lugar}</dd></>)}
-        {c.telefono && (<><dt>Teléfono</dt><dd><a href={enlaceTelefono(c.telefono)}>{c.telefono}</a></dd></>)}
-        {c.email && (<><dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></>)}
-        {c.web && (<><dt>Web</dt><dd><a href={enlaceWeb(c.web)} target="_blank" rel="noopener noreferrer">{c.web}</a></dd></>)}
-        {c.contacto && (<><dt>Contacto</dt><dd>{c.contacto}</dd></>)}
-        {c.observaciones && (<><dt>Observaciones</dt><dd>{c.observaciones}</dd></>)}
-      </dl>
-      <div className="ficha-botones">
-        {c.ubicacion ? (
-          <>
-            <a className="boton boton-enlace" href={enlaceComoLlegar(c.ubicacion.lat, c.ubicacion.lng)} target="_blank" rel="noopener noreferrer">
-              Cómo llegar (Google Maps)
-            </a>
-            <Link className="boton-secundario-claro" to={`/mapa?constructora=${encodeURIComponent(c.id)}`}>
-              Ver en el mapa
-            </Link>
-          </>
-        ) : (
-          <p className="nota">Ubicación sin verificar: no aparece en el mapa.</p>
-        )}
-        <button type="button" className="boton-secundario-claro" onClick={() => empezarEdicion(c)}>
-          Editar datos
-        </button>
-      </div>
 
-      <ListaRelaciones lado="constructora" entidadId={c.id} />
+      {/* De un vistazo */}
+      <nav className="vistazo" aria-label="De un vistazo">
+        <a href="#obras-constructora"><strong>{obrasDe.length}</strong> obras</a>
+        <a href="#contactos-constructora"><strong>{jefes.length}</strong> jefes de obra</a>
+        <a href="#instaladoras-constructora"><strong>{vinculadas.length}</strong> instaladoras</a>
+      </nav>
 
-      <section className="bloque" aria-label="Obras relacionadas">
-        <h2>Obras relacionadas</h2>
-        {obrasDe.length === 0 ? (
-          <p className="nota">Sin obras registradas.</p>
-        ) : (
-          <ul className="lista-simple">
-            {obrasDe.map((o) => (
-              <li key={o.id}>
-                <Link to={`/obras/${o.id}`}>{o.nombre}</Link> <span className="estado">{o.estado}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <details className="desplegable">
+        <summary>Datos de contacto y dirección</summary>
+        <dl className="ficha-datos">
+          {c.cif && (<><dt>CIF</dt><dd>{c.cif}</dd></>)}
+          {c.direccion && (<><dt>Dirección</dt><dd>{c.direccion}</dd></>)}
+          {lugar && (<><dt>Municipio</dt><dd>{lugar}</dd></>)}
+          {c.telefono && (<><dt>Teléfono</dt><dd><a href={enlaceTelefono(c.telefono)}>{c.telefono}</a></dd></>)}
+          {c.email && (<><dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></>)}
+          {c.web && (<><dt>Web</dt><dd><a href={enlaceWeb(c.web)} target="_blank" rel="noopener noreferrer">{c.web}</a></dd></>)}
+          {c.contacto && (<><dt>Contacto</dt><dd>{c.contacto}</dd></>)}
+          {c.observaciones && (<><dt>Observaciones</dt><dd>{c.observaciones}</dd></>)}
+        </dl>
+        <div className="ficha-botones">
+          {c.ubicacion ? (
+            <>
+              <a className="boton boton-enlace" href={enlaceComoLlegar(c.ubicacion.lat, c.ubicacion.lng)} target="_blank" rel="noopener noreferrer">
+                Cómo llegar (Google Maps)
+              </a>
+              <Link className="boton-secundario-claro" to={`/mapa?constructora=${encodeURIComponent(c.id)}`}>
+                Ver en el mapa
+              </Link>
+            </>
+          ) : (
+            <p className="nota">Ubicación sin verificar: no aparece en el mapa.</p>
+          )}
+          <button type="button" className="boton-secundario-claro" onClick={() => empezarEdicion(c)}>
+            Editar datos
+          </button>
+        </div>
+      </details>
+
+      <section className="bloque" id="obras-constructora" aria-label="Obras">
+        <h2>Obras ({obrasDe.length})</h2>
+        {obrasDe.length === 0 && <p className="nota">Sin obras registradas.</p>}
+        <ul className="lista-contactos">
+          {obrasDe.map((o) => (
+            <li key={o.id}>
+              <div className="contacto-cabecera">
+                <Link to={`/obras/${o.id}`}><strong>{o.nombre}</strong></Link>
+                <span className="estado">{o.estado}</span>
+              </div>
+              {o.municipio && <small>{o.municipio}</small>}
+              {o.jefeObraIds.length > 0 && <small>Jefe de obra: {o.jefeObraIds.map(nombreContacto).join(', ')}</small>}
+              {o.instaladoraIds.length > 0 && <small>Instaladoras: {o.instaladoraIds.map((i) => nombreInst(i)?.nombre ?? i).join(', ')}</small>}
+            </li>
+          ))}
+        </ul>
         <Link className="boton-secundario-claro" to={`/obras/nueva?constructora=${encodeURIComponent(c.id)}`}>
           + Nueva obra de esta constructora
         </Link>
+      </section>
+
+      <ContactosEmpresa empresaTipo="constructora" empresaId={c.id} titulo="Jefes de obra y contactos" rolPorDefecto="JEFE DE OBRA" />
+
+      <section className="bloque" id="instaladoras-constructora" aria-label="Instaladoras relacionadas">
+        <h2>Instaladoras relacionadas ({vinculadas.length})</h2>
+        <p className="ayuda">Reúne las relaciones registradas, las obras y los jefes de obra. No se presupone ninguna.</p>
+        {vinculadas.length === 0 && <p className="nota">Ninguna todavía.</p>}
+        <ul className="lista-contactos">
+          {vinculadas.map((v) => {
+            const e = nombreInst(v.instaladoraId);
+            return (
+              <li key={v.instaladoraId}>
+                <div className="contacto-cabecera">
+                  <strong>{e?.nombre ?? v.instaladoraId}</strong>
+                  {v.verificada && <span className="estado estado-ok">VERIFICADA</span>}
+                </div>
+                {e?.municipio && <small>{e.municipio}</small>}
+                {e?.telefono && <a className="enlace-llamar" href={enlaceTelefono(e.telefono)}>📞 {e.telefono}</a>}
+                <small>{v.vias.join(' · ')}</small>
+              </li>
+            );
+          })}
+        </ul>
+        <details className="desplegable">
+          <summary>Gestionar relaciones registradas</summary>
+          <ListaRelaciones lado="constructora" entidadId={c.id} />
+        </details>
       </section>
 
       <Notas entidadTipo="constructora" entidadId={c.id} />

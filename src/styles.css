@@ -478,3 +478,28 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .pestanas .filtro { flex: 1; min-height: 48px; font-size: 16px; }
 .casilla { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 15px; }
 .casilla input { width: 22px; height: 22px; }
+
+/* ---------- Fase 4: contactos y vista de un vistazo ---------- */
+.vistazo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.vistazo a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 64px; padding: 6px; text-align: center; font-size: 13px;
+  color: var(--azul); text-decoration: none; background: var(--azul-claro); border-radius: 10px;
+}
+.vistazo strong { font-size: 24px; line-height: 1.1; }
+.desplegable { margin-top: 8px; border: 1px solid #ddd; border-radius: 8px; padding: 0 12px; }
+.desplegable summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; color: var(--azul); cursor: pointer; }
+.desplegable[open] { padding-bottom: 12px; }
+.lista-contactos { list-style: none; margin: 0; padding: 0; }
+.lista-contactos li { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.lista-contactos small { color: var(--gris); }
+.contacto-cabecera { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.contacto-enlaces { display: flex; flex-direction: column; gap: 2px; }
+.contacto-enlaces a, .enlace-llamar { display: inline-flex; align-items: center; min-height: 40px; color: var(--azul); font-weight: 600; text-decoration: none; }
+.subir-archivo { position: relative; overflow: hidden; }
+.subir-archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.lista-importar { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; }
+.lista-importar li { padding: 0 10px; border-bottom: 1px solid #eee; }
+.lista-importar .casilla { margin: 8px 0; align-items: flex-start; }
+.lista-importar span { display: flex; flex-direction: column; gap: 2px; }
+.lista-importar small { color: var(--gris); }

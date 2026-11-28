@@ -81,6 +81,8 @@ export interface Obra {
   direccion?: string;
   constructoraIds: string[];
   instaladoraIds: string[];
+  /** Jefes de obra (colección "contactos") que llevan esta obra. */
+  jefeObraIds: string[];
   promotor?: string;
   importe?: number;
   /** AAAA-MM-DD */
@@ -110,7 +112,27 @@ export interface Oportunidad {
   observaciones?: string;
 }
 
-export type TipoEntidad = 'constructora' | 'instaladora' | 'obra' | 'oportunidad';
+export const ROLES_CONTACTO = ['JEFE DE OBRA', 'RESPONSABLE DE INSTALADORA', 'OTRO'] as const;
+export type RolContacto = (typeof ROLES_CONTACTO)[number];
+
+/** Persona de contacto (jefe de obra, responsable de instaladora…), unida a su empresa. */
+export interface Contacto {
+  id: string;
+  nombre: string;
+  rol: RolContacto;
+  /** Cargo libre (p. ej. «Encargado», «Gerente»). */
+  cargo?: string;
+  telefonos: string[];
+  emails: string[];
+  empresaTipo?: 'constructora' | 'instaladora';
+  empresaId?: string;
+  /** Jefes de obra: instaladoras eléctricas con las que trabaja. */
+  instaladoraIds: string[];
+  fuente: string;
+  observaciones?: string;
+}
+
+export type TipoEntidad = 'constructora' | 'instaladora' | 'obra' | 'oportunidad' | 'contacto';
 
 export interface Nota {
   id: string;

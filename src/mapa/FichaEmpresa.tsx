@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useComercialOpcional } from '../comercial/ComercialContext';
 import { ListaRelaciones } from '../comercial/componentes/ListaRelaciones';
 import { Notas } from '../comercial/componentes/Notas';
+import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
 import {
   enlaceBuscarDireccion,
   enlaceComoLlegar,
@@ -147,6 +148,27 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
           {verMas && (
             <>
               <ListaRelaciones lado="instaladora" entidadId={empresa.id} />
+              {(() => {
+                const jefes = comercial.contactos.filter((k) => k.instaladoraIds.includes(empresa.id));
+                return jefes.length > 0 ? (
+                  <section className="bloque" aria-label="Jefes de obra que trabajan con ella">
+                    <h2>Jefes de obra que trabajan con ella</h2>
+                    <ul className="lista-simple">
+                      {jefes.map((k) => {
+                        const cons = comercial.constructoras.find((c) => c.id === k.empresaId);
+                        return (
+                          <li key={k.id}>
+                            {k.nombre}
+                            {cons && <> · <Link to={`/constructoras/${cons.id}`}>{cons.nombre}</Link></>}
+                            {k.telefonos[0] && <> · <a href={enlaceTelefono(k.telefonos[0])}>{k.telefonos[0]}</a></>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null;
+              })()}
+              <ContactosEmpresa empresaTipo="instaladora" empresaId={empresa.id} titulo="Responsables y contactos" rolPorDefecto="RESPONSABLE DE INSTALADORA" />
               <Notas entidadTipo="instaladora" entidadId={empresa.id} />
             </>
           )}

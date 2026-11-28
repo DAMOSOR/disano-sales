@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cpCoherente, validarConstructora, validarObra, validarOportunidad, validarRelacion } from '../comercial/validacion';
 import { analizarDireccion, verificarDireccion } from '../comercial/verificarDireccion';
-import type { Constructora, Obra, Relacion } from '../comercial/tipos';
+import type { Constructora, Contacto, Obra, Relacion } from '../comercial/tipos';
+import { normalizarTelefono, parsearVCard } from '../comercial/contactosTelefono';
+import { instaladorasDeConstructora } from '../comercial/resumenConstructora';
 
 // ---------- Datos ficticios solo para pruebas ----------
 const estadoComercial = {
@@ -11,6 +13,7 @@ const estadoComercial = {
   relaciones: [] as Relacion[],
   obras: [] as Obra[],
   oportunidades: [],
+  contactos: [] as Contacto[],
   cargando: false,
   error: '',
 };
@@ -40,6 +43,9 @@ vi.mock('../comercial/repositorio', () => {
     guardarRelacion: registrar('relaciones'),
     guardarObra: registrar('obras'),
     guardarOportunidad: registrar('oportunidades'),
+    guardarContacto: registrar('contactos'),
+    crearContactos: async (lista: unknown[]) => lista.length,
+    asignarJefeObra: async () => {},
     agregarNota: async () => {},
     escucharNotas: () => () => {},
   };
@@ -70,6 +76,7 @@ beforeEach(() => {
   estadoComercial.constructoras = [];
   estadoComercial.relaciones = [];
   estadoComercial.obras = [];
+  estadoComercial.contactos = [];
 });
 
 const CONSTRUCTORA: Constructora = {
@@ -266,5 +273,76 @@ describe('limpieza al guardar', () => {
   it('quita espacios sobrantes y campos vacíos', async () => {
     const { limpiar } = await import('../comercial/validacion');
     expect(limpiar({ nombre: 'PEPE  CONSTRUCTORA ', municipio: ' Aldaia ', web: '   ', importe: 5 })).toEqual({ nombre: 'PEPE CONSTRUCTORA', municipio: 'Aldaia', importe: 5 });
+  });
+});
+
+// ---------- Jefes de obra y contactos ----------
+const JEFE: Contacto = {
+  id: 'k1', nombre: 'PRUEBA Juan Jefe', rol: 'JEFE DE OBRA', telefonos: ['600 000 001'], emails: [],
+  empresaTipo: 'constructora', empresaId: 'c1', instaladoraIds: ['aiecs-2'], fuente: 'Prueba',
+};
+const OBRA: Obra = {
+  id: 'o1', nombre: 'PRUEBA Hospital', constructoraIds: ['c1'], instaladoraIds: ['aselec-1'], jefeObraIds: ['k1'], estado: 'ADJUDICADA', fuente: 'Prueba',
+};
+
+describe('contactos del teléfono', () => {
+  it('lee un .vcf de Android (varios teléfonos, email y nombre con tildes en quoted-printable)', () => {
+    const vcf = [
+      'BEGIN:VCARD', 'VERSION:2.1',
+      'N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Garc=C3=ADa;Jos=C3=A9;;;',
+      'FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=A9 Garc=C3=ADa',
+      'TEL;CELL:+34 600 11 22 33', 'TEL;WORK:961234567', 'EMAIL;HOME:Jose@Ejemplo.com', 'END:VCARD',
+      'BEGIN:VCARD', 'VERSION:3.0', 'N:Pérez;Ana;;;', 'TEL;TYPE=CELL:611222333', 'END:VCARD',
+    ].join('\r\n');
+    expect(parsearVCard(vcf)).toEqual([
+      { nombre: 'José García', telefonos: ['+34 600 11 22 33', '961234567'], emails: ['jose@ejemplo.com'] },
+      { nombre: 'Ana Pérez', telefonos: ['611222333'], emails: [] },
+    ]);
+  });
+  it('compara teléfonos sin prefijo ni espacios (para no duplicar)', () => {
+    expect(normalizarTelefono('+34 600 11 22 33')).toBe('600112233');
+    expect(normalizarTelefono('0034600112233')).toBe('600112233');
+    expect(normalizarTelefono('600-112-233')).toBe('600112233');
+  });
+});
+
+describe('constructora de un vistazo', () => {
+  it('reúne instaladoras de relaciones, obras y jefes de obra (sin descartadas)', () => {
+    const rel: Relacion[] = [
+      { id: 'r1', constructoraId: 'c1', instaladoraId: 'aselec-1', tipo: 'Otra', fuente: 'Acta', estado: 'VERIFICADA', fechaComprobacion: '2026-11-28' },
+      { id: 'r2', constructoraId: 'c1', instaladoraId: 'aselec-9', tipo: 'Otra', fuente: 'X', estado: 'DESCARTADA' },
+    ];
+    const r = instaladorasDeConstructora('c1', rel, [OBRA], [JEFE]);
+    expect(r.map((x) => x.instaladoraId).sort()).toEqual(['aiecs-2', 'aselec-1']);
+    expect(r.find((x) => x.instaladoraId === 'aselec-1')).toMatchObject({ verificada: true, vias: ['Relación verificada', 'Obra: PRUEBA Hospital'] });
+    expect(r.find((x) => x.instaladoraId === 'aiecs-2')?.vias).toEqual(['Jefe de obra: PRUEBA Juan Jefe']);
+  });
+
+  it('la ficha muestra obras, jefes de obra e instaladoras', () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.obras = [OBRA];
+    estadoComercial.contactos = [JEFE];
+    enRuta('/constructoras/c1', '/constructoras/:id', <ConstructoraPage />);
+    const vistazo = screen.getByRole('navigation', { name: 'De un vistazo' });
+    expect(vistazo).toHaveTextContent('1 obras');
+    expect(vistazo).toHaveTextContent('1 jefes de obra');
+    expect(vistazo).toHaveTextContent('2 instaladoras');
+    const jefes = screen.getByRole('region', { name: 'Jefes de obra y contactos' });
+    expect(within(jefes).getByText('PRUEBA Juan Jefe')).toBeInTheDocument();
+    expect(within(jefes).getByRole('link', { name: '📞 600 000 001' })).toHaveAttribute('href', 'tel:600000001');
+    expect(within(jefes).getByRole('link', { name: 'PRUEBA Hospital' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Obras' })).toHaveTextContent('Jefe de obra: PRUEBA Juan Jefe');
+  });
+
+  it('al editar una obra se conservan sus jefes de obra', async () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.obras = [OBRA];
+    estadoComercial.contactos = [JEFE];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar obra' }));
+    expect(screen.getByRole('list', { name: 'Jefes de obra: seleccionadas' })).toHaveTextContent('PRUEBA Juan Jefe');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({ jefeObraIds: ['k1'], instaladoraIds: ['aselec-1'], constructoraIds: ['c1'] });
   });
 });

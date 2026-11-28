@@ -33,13 +33,14 @@ export default function ObraPage() {
   const navegar = useNavigate();
   const { usuario } = useAuth();
   const { empresas } = useEmpresas();
-  const { obras, constructoras, oportunidades, cargando } = useComercial();
+  const { obras, constructoras, oportunidades, contactos, cargando } = useComercial();
   const actual = esNueva ? undefined : obras.find((o) => o.id === id);
 
   const [editando, setEditando] = useState(esNueva);
   const [valores, setValores] = useState<Record<string, string>>({ estado: 'EN ESTUDIO' });
   const [constructoraIds, setConstructoraIds] = useState<string[]>([]);
   const [instaladoraIds, setInstaladoraIds] = useState<string[]>([]);
+  const [jefeObraIds, setJefeObraIds] = useState<string[]>([]);
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
   const [fallo, setFallo] = useState('');
@@ -48,6 +49,7 @@ export default function ObraPage() {
     setValores({ estado: 'EN ESTUDIO', ...aValores(o ?? {}) });
     setConstructoraIds(o?.constructoraIds ?? (params.get('constructora') ? [params.get('constructora')!] : []));
     setInstaladoraIds(o?.instaladoraIds ?? []);
+    setJefeObraIds(o?.jefeObraIds ?? []);
     setErrores({});
     setEditando(true);
   };
@@ -64,6 +66,7 @@ export default function ObraPage() {
       direccion: valores.direccion || undefined,
       constructoraIds,
       instaladoraIds,
+      jefeObraIds,
       promotor: valores.promotor || undefined,
       importe: numeroOpcional(valores.importe),
       fechaAdjudicacion: valores.fechaAdjudicacion || undefined,
@@ -114,6 +117,16 @@ export default function ObraPage() {
         >
           <CamposFormulario campos={CAMPOS.slice(0, 4)} valores={valores} errores={errores} onCambio={(k, v) => setValores((x) => ({ ...x, [k]: v }))} />
           <SelectorEmpresa etiqueta="Constructoras" multiple opciones={constructoras} seleccionados={constructoraIds} onCambio={setConstructoraIds} />
+          <SelectorEmpresa
+            etiqueta="Jefes de obra"
+            multiple
+            opciones={contactos.filter((k) => k.rol === 'JEFE DE OBRA' && (k.empresaTipo !== 'constructora' || constructoraIds.includes(k.empresaId ?? '') || jefeObraIds.includes(k.id)))}
+            seleccionados={jefeObraIds}
+            onCambio={setJefeObraIds}
+          />
+          {constructoraIds.length > 0 && contactos.every((k) => !(k.rol === 'JEFE DE OBRA' && constructoraIds.includes(k.empresaId ?? ''))) && (
+            <small className="ayuda">Esta constructora aún no tiene jefes de obra: añádelos desde su ficha.</small>
+          )}
           <SelectorEmpresa etiqueta="Instaladoras eléctricas" multiple opciones={empresas} seleccionados={instaladoraIds} onCambio={setInstaladoraIds} />
           <CamposFormulario campos={CAMPOS.slice(4)} valores={valores} errores={errores} onCambio={(k, v) => setValores((x) => ({ ...x, [k]: v }))} />
           {fallo && <p className="error">{fallo}</p>}
@@ -165,6 +178,20 @@ export default function ObraPage() {
             {o.constructoraIds.map((cid) => (
               <li key={cid}><Link to={`/constructoras/${cid}`}>{constructoras.find((c) => c.id === cid)?.nombre ?? cid}</Link></li>
             ))}
+          </ul>
+        )}
+        <h3>Jefes de obra</h3>
+        {o.jefeObraIds.length === 0 ? <p className="nota">Ninguno.</p> : (
+          <ul className="lista-simple">
+            {o.jefeObraIds.map((jid) => {
+              const k = contactos.find((x) => x.id === jid);
+              return (
+                <li key={jid}>
+                  {k?.nombre ?? jid}
+                  {k?.telefonos[0] && <> · <a href={`tel:${k.telefonos[0].replace(/[^d+]/g, '')}`}>{k.telefonos[0]}</a></>}
+                </li>
+              );
+            })}
           </ul>
         )}
         <h3>Instaladoras eléctricas</h3>

@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { escuchar } from './repositorio';
-import type { Constructora, Obra, Oportunidad, Relacion } from './tipos';
+import type { Constructora, Contacto, Obra, Oportunidad, Relacion } from './tipos';
 
 interface EstadoComercial {
   constructoras: Constructora[];
   relaciones: Relacion[];
   obras: Obra[];
   oportunidades: Oportunidad[];
+  contactos: Contacto[];
   cargando: boolean;
   error: string;
 }
@@ -19,7 +20,8 @@ export function ComercialProvider({ children }: { children: ReactNode }) {
   const [relaciones, setRelaciones] = useState<Relacion[]>([]);
   const [obras, setObras] = useState<Obra[]>([]);
   const [oportunidades, setOportunidades] = useState<Oportunidad[]>([]);
-  const [pendientes, setPendientes] = useState(4);
+  const [contactos, setContactos] = useState<Contacto[]>([]);
+  const [pendientes, setPendientes] = useState(5);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function ComercialProvider({ children }: { children: ReactNode }) {
     const marcar = (k: string) => {
       if (!listo.has(k)) {
         listo.add(k);
-        setPendientes(4 - listo.size);
+        setPendientes(5 - listo.size);
       }
     };
     const fallo = (e: Error) => {
@@ -38,14 +40,15 @@ export function ComercialProvider({ children }: { children: ReactNode }) {
     const bajas = [
       escuchar<Constructora>('constructoras', (x) => { setConstructoras(porNombre(x)); marcar('c'); }, fallo),
       escuchar<Relacion>('relaciones', (x) => { setRelaciones(x); marcar('r'); }, fallo),
-      escuchar<Obra>('obras', (x) => { setObras(porNombre(x.map((o) => ({ ...o, constructoraIds: o.constructoraIds ?? [], instaladoraIds: o.instaladoraIds ?? [] })))); marcar('o'); }, fallo),
+      escuchar<Obra>('obras', (x) => { setObras(porNombre(x.map((o) => ({ ...o, constructoraIds: o.constructoraIds ?? [], instaladoraIds: o.instaladoraIds ?? [], jefeObraIds: o.jefeObraIds ?? [] })))); marcar('o'); }, fallo),
       escuchar<Oportunidad>('oportunidades', (x) => { setOportunidades(x); marcar('p'); }, fallo),
+      escuchar<Contacto>('contactos', (x) => { setContactos(porNombre(x.map((c) => ({ ...c, telefonos: c.telefonos ?? [], emails: c.emails ?? [], instaladoraIds: c.instaladoraIds ?? [] })))); marcar('k'); }, fallo),
     ];
     return () => bajas.forEach((b) => b());
   }, []);
 
   return (
-    <Contexto.Provider value={{ constructoras, relaciones, obras, oportunidades, cargando: pendientes > 0, error }}>
+    <Contexto.Provider value={{ constructoras, relaciones, obras, oportunidades, contactos, cargando: pendientes > 0, error }}>
       {children}
     </Contexto.Provider>
   );

@@ -1,5 +1,7 @@
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteField,
   doc,
@@ -8,13 +10,14 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
   type Firestore,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { COLECCIONES } from '../firebase/colecciones';
 import { limpiar } from './validacion';
-import type { Constructora, Nota, Obra, Oportunidad, Relacion, TipoEntidad } from './tipos';
+import type { Constructora, Contacto, Nota, Obra, Oportunidad, Relacion, TipoEntidad } from './tipos';
 
 /**
  * Acceso a Firestore del módulo comercial.
@@ -22,7 +25,7 @@ import type { Constructora, Nota, Obra, Oportunidad, Relacion, TipoEntidad } fro
  * - Al actualizar, los campos vacíos se eliminan del documento (no se guardan cadenas vacías).
  */
 
-type ColeccionComercial = 'constructoras' | 'relaciones' | 'obras' | 'oportunidades';
+type ColeccionComercial = 'constructoras' | 'relaciones' | 'obras' | 'oportunidades' | 'contactos';
 
 function base(): Firestore {
   if (!db) throw new Error('Firebase no está configurado');
@@ -33,8 +36,9 @@ function base(): Firestore {
 const CAMPOS: Record<ColeccionComercial, string[]> = {
   constructoras: ['nombre', 'cif', 'direccion', 'cp', 'municipio', 'provincia', 'telefono', 'email', 'web', 'contacto', 'fuente', 'observaciones', 'estadoVerificacion', 'ubicacion'],
   relaciones: ['constructoraId', 'instaladoraId', 'obraId', 'tipo', 'fuente', 'fechaComprobacion', 'observaciones', 'estado'],
-  obras: ['nombre', 'municipio', 'provincia', 'direccion', 'constructoraIds', 'instaladoraIds', 'promotor', 'importe', 'fechaAdjudicacion', 'estado', 'fuente', 'enlaceExpediente', 'observaciones'],
+  obras: ['nombre', 'municipio', 'provincia', 'direccion', 'constructoraIds', 'instaladoraIds', 'jefeObraIds', 'promotor', 'importe', 'fechaAdjudicacion', 'estado', 'fuente', 'enlaceExpediente', 'observaciones'],
   oportunidades: ['obraId', 'constructoraId', 'instaladoraId', 'contacto', 'potencial', 'importeEstimado', 'estado', 'proximaAccion', 'fechaProximaAccion', 'observaciones'],
+  contactos: ['nombre', 'rol', 'cargo', 'telefonos', 'emails', 'empresaTipo', 'empresaId', 'instaladoraIds', 'fuente', 'observaciones'],
 };
 
 /** Prepara los datos para crear (solo campos con valor). */
@@ -76,6 +80,36 @@ export const guardarObra = (id: string | null, o: Omit<Obra, 'id'>, autor?: stri
   id ? actualizar('obras', id, o as never, autor).then(() => id) : crear('obras', o as never, autor);
 export const guardarOportunidad = (id: string | null, o: Omit<Oportunidad, 'id'>, autor?: string) =>
   id ? actualizar('oportunidades', id, o as never, autor).then(() => id) : crear('oportunidades', o as never, autor);
+
+export const guardarContacto = (id: string | null, c: Omit<Contacto, 'id'>, autor?: string) =>
+  id ? actualizar('contactos', id, c as never, autor).then(() => id) : crear('contactos', c as never, autor);
+
+/** Crea varios contactos de una vez (importación desde el teléfono). */
+export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?: string): Promise<number> {
+  const b = base();
+  for (let i = 0; i < lista.length; i += 400) {
+    const lote = writeBatch(b);
+    for (const c of lista.slice(i, i + 400)) {
+      lote.set(doc(collection(b, 'contactos')), {
+        ...datosParaCrear('contactos', c as never),
+        creadoEn: serverTimestamp(),
+        actualizadoEn: serverTimestamp(),
+        ...(autor ? { creadoPor: autor } : {}),
+      });
+    }
+    await lote.commit();
+  }
+  return lista.length;
+}
+
+/** Asigna o quita un jefe de obra en varias obras (solo toca el campo jefeObraIds). */
+export async function asignarJefeObra(contactoId: string, anadir: string[], quitar: string[]): Promise<void> {
+  if (!anadir.length && !quitar.length) return;
+  const lote = writeBatch(base());
+  for (const o of anadir) lote.update(doc(base(), 'obras', o), { jefeObraIds: arrayUnion(contactoId), actualizadoEn: serverTimestamp() });
+  for (const o of quitar) lote.update(doc(base(), 'obras', o), { jefeObraIds: arrayRemove(contactoId), actualizadoEn: serverTimestamp() });
+  await lote.commit();
+}
 
 /** Escucha una colección completa (son colecciones pequeñas). Devuelve la función para dejar de escuchar. */
 export function escuchar<T>(coleccion: ColeccionComercial, alCambiar: (items: T[]) => void, alFallar: (e: Error) => void): () => void {
