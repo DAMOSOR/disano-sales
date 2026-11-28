@@ -1,49 +1,50 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
-import { buscarEmpresas, enlaceGoogleMaps, enlaceTelefono, normalizar } from '../mapa/busqueda';
+import { MemoryRouter } from 'react-router-dom';
+import {
+  buscarEmpresas,
+  enlaceBuscarDireccion,
+  enlaceComoLlegar,
+  enlaceGoogleMaps,
+  enlaceTelefono,
+  enlaceWeb,
+  normalizar,
+} from '../mapa/busqueda';
 import { dentroDelAmbito } from '../mapa/ambito';
-import { EMPRESAS_PRUEBA } from '../mapa/datosPrueba';
 import { mensajeErrorGps } from '../mapa/geolocalizacion';
 import { FichaEmpresa } from '../mapa/FichaEmpresa';
+import type { Empresa } from '../empresas/tipos';
 
 afterEach(cleanup);
+
+// Datos ficticios solo para las pruebas automáticas.
+const FICTICIAS: Empresa[] = [
+  { id: 't1', nombre: 'PRUEBA Electro Kappa', municipio: 'Castelló de la Plana', lat: 39.98, lng: -0.05, prueba: true },
+  { id: 't2', nombre: 'PRUEBA Instalaciones Lambda', municipio: 'Castelló de la Plana', prueba: true },
+  { id: 't3', nombre: 'PRUEBA Electro Delta', municipio: 'València', lat: 39.47, lng: -0.37, prueba: true },
+  { id: 't4', nombre: 'PRUEBA Montajes Gamma', municipio: 'Gandia', prueba: true },
+];
+
+const renderFicha = (empresa: Empresa, extra: Partial<Parameters<typeof FichaEmpresa>[0]> = {}) =>
+  render(
+    <MemoryRouter>
+      <FichaEmpresa empresa={empresa} onCerrar={() => {}} {...extra} />
+    </MemoryRouter>,
+  );
 
 describe('búsqueda de empresas', () => {
   it('ignora tildes y mayúsculas', () => {
     expect(normalizar('  Castellón ')).toBe('castellon');
   });
-
-  it('encuentra por municipio', () => {
-    const r = buscarEmpresas(EMPRESAS_PRUEBA, 'castellon');
-    expect(r.length).toBeGreaterThan(0);
-    expect(r.every((e) => e.municipio === 'Castellón de la Plana')).toBe(true);
+  it('encuentra por municipio sin tildes', () => {
+    expect(buscarEmpresas(FICTICIAS, 'castello').map((e) => e.id)).toEqual(['t1', 't2']);
+    expect(buscarEmpresas(FICTICIAS, 'valencia').map((e) => e.id)).toEqual(['t3']);
   });
-
   it('encuentra por nombre y combina palabras', () => {
-    expect(buscarEmpresas(EMPRESAS_PRUEBA, 'kappa').map((e) => e.nombre)).toEqual(['PRUEBA Electro Kappa']);
-    expect(buscarEmpresas(EMPRESAS_PRUEBA, 'electro valencia').map((e) => e.nombre)).toEqual(['PRUEBA Electro Delta']);
+    expect(buscarEmpresas(FICTICIAS, 'electro castello').map((e) => e.id)).toEqual(['t1']);
   });
-
   it('sin texto devuelve todas', () => {
-    expect(buscarEmpresas(EMPRESAS_PRUEBA, '   ')).toHaveLength(EMPRESAS_PRUEBA.length);
-  });
-});
-
-describe('datos de prueba', () => {
-  it('están todos marcados como prueba y dentro de Valencia/Castellón', () => {
-    for (const e of EMPRESAS_PRUEBA) {
-      expect(e.prueba).toBe(true);
-      expect(e.nombre.startsWith('PRUEBA')).toBe(true);
-      expect(dentroDelAmbito(e.lat, e.lng)).toBe(true);
-    }
-  });
-
-  it('tienen identificadores únicos', () => {
-    expect(new Set(EMPRESAS_PRUEBA.map((e) => e.id)).size).toBe(EMPRESAS_PRUEBA.length);
-  });
-
-  it('hay varias juntas en Valencia ciudad para probar la agrupación', () => {
-    expect(EMPRESAS_PRUEBA.filter((e) => e.municipio === 'Valencia').length).toBeGreaterThanOrEqual(5);
+    expect(buscarEmpresas(FICTICIAS, '   ')).toHaveLength(FICTICIAS.length);
   });
 });
 
@@ -55,11 +56,19 @@ describe('ámbito geográfico', () => {
 });
 
 describe('enlaces', () => {
-  it('Google Maps con coordenadas', () => {
+  it('Google Maps con coordenadas y ruta', () => {
     expect(enlaceGoogleMaps(39.5, -0.4)).toBe('https://www.google.com/maps/search/?api=1&query=39.5,-0.4');
+    expect(enlaceComoLlegar(39.5, -0.4)).toBe('https://www.google.com/maps/dir/?api=1&destination=39.5,-0.4');
   });
-  it('teléfono sin espacios', () => {
+  it('búsqueda de dirección escrita', () => {
+    expect(enlaceBuscarDireccion(['C/ Mayor, 1', undefined, 'Onda'])).toBe(
+      'https://www.google.com/maps/search/?api=1&query=C%2F%20Mayor%2C%201%2C%20Onda',
+    );
+  });
+  it('teléfono sin espacios y web con protocolo', () => {
     expect(enlaceTelefono('961 23 45-67')).toBe('tel:961234567');
+    expect(enlaceWeb('www.ejemplo.es')).toBe('https://www.ejemplo.es');
+    expect(enlaceWeb('http://ejemplo.es')).toBe('http://ejemplo.es');
   });
 });
 
@@ -70,35 +79,44 @@ describe('GPS', () => {
 });
 
 describe('ficha de empresa', () => {
-  it('muestra solo los datos disponibles y el botón de Google Maps', () => {
+  it('con ubicación: muestra datos disponibles y «Cómo llegar»', () => {
     const onCerrar = vi.fn();
     render(
-      <FichaEmpresa
-        empresa={{ id: 'x', nombre: 'PRUEBA X', municipio: 'Gandia', lat: 38.9, lng: -0.18, prueba: true }}
-        onCerrar={onCerrar}
-      />,
+      <MemoryRouter>
+        <FichaEmpresa
+          empresa={{ id: 'x', nombre: 'PRUEBA X', municipio: 'Gandia', cp: '46700', lat: 38.9, lng: -0.18 }}
+          km={1.234}
+          onCerrar={onCerrar}
+        />
+      </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name: 'PRUEBA X' })).toBeInTheDocument();
-    expect(screen.getByText('Gandia')).toBeInTheDocument();
+    expect(screen.getByText('46700 Gandia')).toBeInTheDocument();
     expect(screen.queryByText('Teléfono')).not.toBeInTheDocument();
-    expect(screen.queryByText('Dirección')).not.toBeInTheDocument();
-    expect(screen.getByText('Empresa ficticia de prueba')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir en Google Maps' })).toHaveAttribute(
+    expect(screen.getByText('1,2 km en línea recta')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cómo llegar (Google Maps)' })).toHaveAttribute(
       'href',
-      'https://www.google.com/maps/search/?api=1&query=38.9,-0.18',
+      'https://www.google.com/maps/dir/?api=1&destination=38.9,-0.18',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar ficha' }));
     expect(onCerrar).toHaveBeenCalled();
   });
 
-  it('muestra teléfono como enlace de llamada', () => {
-    render(
-      <FichaEmpresa
-        empresa={{ id: 'y', nombre: 'PRUEBA Y', telefono: '000 000 001', direccion: 'Dirección de prueba', lat: 39, lng: -0.5 }}
-        onCerrar={() => {}}
-      />,
-    );
+  it('sin ubicación: avisa y ofrece buscar la dirección escrita', () => {
+    renderFicha({ id: 'y', nombre: 'PRUEBA Y', direccion: 'C/ Mayor, 1', municipio: 'Onda', telefono: '000 000 001' });
+    expect(screen.getByText(/no aparece en el mapa/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Cómo llegar/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buscar la dirección en Google Maps' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '000 000 001' })).toHaveAttribute('href', 'tel:000000001');
-    expect(screen.getByText('Dirección de prueba')).toBeInTheDocument();
+  });
+
+  it('marca los posibles duplicados', () => {
+    renderFicha({ id: 'z', nombre: 'PRUEBA Z', duplicado: { estado: 'PROBABLE', con: ['otra'] } });
+    expect(screen.getByText(/duplicado \(probable\)/)).toBeInTheDocument();
+  });
+
+  it('desde el listado ofrece «Ver en el mapa»', () => {
+    renderFicha({ id: 'aselec-1', nombre: 'PRUEBA M', lat: 39, lng: -0.5 }, { enlaceMapa: true });
+    expect(screen.getByRole('link', { name: 'Ver en el mapa' })).toHaveAttribute('href', '/mapa?empresa=aselec-1');
   });
 });

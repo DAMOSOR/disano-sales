@@ -1,0 +1,102 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { collection, getDocs, getDocsFromCache, getDocsFromServer } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { COLECCIONES } from '../firebase/colecciones';
+import { documentoAEmpresa } from './convertir';
+import type { Empresa } from './tipos';
+
+/** Tiempo durante el que se reutiliza la copia local antes de volver a pedir al servidor. */
+const REFRESCO_MS = 12 * 60 * 60 * 1000;
+const CLAVE_SYNC = 'disano-empresas-sync';
+
+interface EstadoEmpresas {
+  empresas: Empresa[];
+  cargando: boolean;
+  error: string;
+  /** Fecha de la última descarga desde el servidor. */
+  actualizadoEn: Date | null;
+  /** true si los datos vienen de la copia local (p. ej. sin conexión). */
+  desdeCache: boolean;
+  actualizar: () => Promise<void>;
+}
+
+const Contexto = createContext<EstadoEmpresas | null>(null);
+
+function leerMarca(): number {
+  try {
+    return Number(localStorage.getItem(CLAVE_SYNC)) || 0;
+  } catch {
+    return 0;
+  }
+}
+function guardarMarca(t: number) {
+  try {
+    localStorage.setItem(CLAVE_SYNC, String(t));
+  } catch {
+    /* sin almacenamiento: se volverá a descargar la próxima vez */
+  }
+}
+
+export function EmpresasProvider({ children }: { children: ReactNode }) {
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+  const [actualizadoEn, setActualizadoEn] = useState<Date | null>(null);
+  const [desdeCache, setDesdeCache] = useState(false);
+
+  const cargar = useCallback(async (forzarServidor: boolean) => {
+    if (!db) {
+      setError('Firebase no está configurado');
+      setCargando(false);
+      return;
+    }
+    setCargando(true);
+    setError('');
+    const ref = collection(db, COLECCIONES.empresas);
+    const marca = leerMarca();
+    try {
+      let snap = null;
+      // 1) Copia local reciente: no gasta lecturas.
+      if (!forzarServidor && marca && Date.now() - marca < REFRESCO_MS) {
+        try {
+          const local = await getDocsFromCache(ref);
+          if (!local.empty) snap = local;
+        } catch {
+          /* no hay copia local */
+        }
+      }
+      const vieneDeCache = Boolean(snap);
+      // 2) Servidor (o caché si no hay conexión).
+      if (!snap) {
+        snap = forzarServidor ? await getDocsFromServer(ref) : await getDocs(ref);
+        if (!snap.metadata.fromCache) guardarMarca(Date.now());
+      }
+      setEmpresas(snap.docs.map((d) => documentoAEmpresa(d.id, d.data())).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+      setDesdeCache(vieneDeCache || snap.metadata.fromCache);
+      setActualizadoEn(leerMarca() ? new Date(leerMarca()) : null);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(/permission|insufficient/i.test(msg) ? 'Sin permiso para leer las empresas. Vuelve a iniciar sesión.' : 'No se han podido cargar las empresas. Comprueba la conexión.');
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargar(false);
+  }, [cargar]);
+
+  const actualizar = useCallback(() => cargar(true), [cargar]);
+
+  return (
+    <Contexto.Provider value={{ empresas, cargando, error, actualizadoEn, desdeCache, actualizar }}>
+      {children}
+    </Contexto.Provider>
+  );
+}
+
+export function useEmpresas(): EstadoEmpresas {
+  const c = useContext(Contexto);
+  if (!c) throw new Error('useEmpresas debe usarse dentro de EmpresasProvider');
+  return c;
+}

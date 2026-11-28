@@ -1,13 +1,27 @@
-import { enlaceGoogleMaps, enlaceTelefono } from './busqueda';
-import type { EmpresaMapa } from './tipos';
+import { Link } from 'react-router-dom';
+import {
+  enlaceBuscarDireccion,
+  enlaceComoLlegar,
+  enlaceGoogleMaps,
+  enlaceTelefono,
+  enlaceWeb,
+} from './busqueda';
+import { formatearDistancia } from '../empresas/distancia';
+import { tieneUbicacion, type Empresa } from '../empresas/tipos';
 
 interface Props {
-  empresa: EmpresaMapa;
+  empresa: Empresa;
   onCerrar: () => void;
+  /** Distancia desde tu posición, si se conoce. */
+  km?: number;
+  /** Muestra el botón «Ver en el mapa» (desde el listado). */
+  enlaceMapa?: boolean;
 }
 
-/** Ficha sencilla que aparece al pulsar un marcador. Solo muestra los datos disponibles. */
-export function FichaEmpresa({ empresa, onCerrar }: Props) {
+/** Ficha de una empresa. Solo muestra los datos que existen en la fuente. */
+export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
+  const conUbicacion = tieneUbicacion(empresa);
+  const lugar = [empresa.cp, empresa.municipio].filter(Boolean).join(' ');
   return (
     <section className="ficha" aria-label={`Ficha de ${empresa.nombre}`}>
       <div className="ficha-cabecera">
@@ -17,6 +31,11 @@ export function FichaEmpresa({ empresa, onCerrar }: Props) {
         </button>
       </div>
       {empresa.prueba && <p className="etiqueta-prueba">Empresa ficticia de prueba</p>}
+      {empresa.duplicado && (
+        <p className="etiqueta-duplicado">
+          Posible registro duplicado ({empresa.duplicado.estado === 'PROBABLE' ? 'probable' : 'posible'}), pendiente de revisar
+        </p>
+      )}
       <dl className="ficha-datos">
         {empresa.direccion && (
           <>
@@ -24,10 +43,10 @@ export function FichaEmpresa({ empresa, onCerrar }: Props) {
             <dd>{empresa.direccion}</dd>
           </>
         )}
-        {empresa.municipio && (
+        {lugar && (
           <>
             <dt>Municipio</dt>
-            <dd>{empresa.municipio}</dd>
+            <dd>{lugar}</dd>
           </>
         )}
         {empresa.telefono && (
@@ -38,15 +57,73 @@ export function FichaEmpresa({ empresa, onCerrar }: Props) {
             </dd>
           </>
         )}
+        {empresa.email && (
+          <>
+            <dt>Email</dt>
+            <dd>
+              <a href={`mailto:${empresa.email}`}>{empresa.email}</a>
+            </dd>
+          </>
+        )}
+        {empresa.web && (
+          <>
+            <dt>Web</dt>
+            <dd>
+              <a href={enlaceWeb(empresa.web)} target="_blank" rel="noopener noreferrer">
+                {empresa.web.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+              </a>
+            </dd>
+          </>
+        )}
+        {km !== undefined && (
+          <>
+            <dt>Distancia</dt>
+            <dd>{formatearDistancia(km)} en línea recta</dd>
+          </>
+        )}
+        {empresa.actividad && empresa.actividad !== 'No indicada en la fuente' && (
+          <>
+            <dt>Actividad</dt>
+            <dd className="ficha-actividad">{empresa.actividad}</dd>
+          </>
+        )}
+        {empresa.fuente && (
+          <>
+            <dt>Fuente</dt>
+            <dd>{empresa.fuente}</dd>
+          </>
+        )}
       </dl>
-      <a
-        className="boton boton-enlace"
-        href={enlaceGoogleMaps(empresa.lat, empresa.lng)}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Abrir en Google Maps
-      </a>
+      {!conUbicacion && <p className="nota ficha-nota">Ubicación sin verificar: no aparece en el mapa.</p>}
+      <div className="ficha-botones">
+        {conUbicacion ? (
+          <>
+            <a className="boton boton-enlace" href={enlaceComoLlegar(empresa.lat, empresa.lng)} target="_blank" rel="noopener noreferrer">
+              Cómo llegar (Google Maps)
+            </a>
+            {enlaceMapa ? (
+              <Link className="boton-secundario-claro" to={`/mapa?empresa=${encodeURIComponent(empresa.id)}`}>
+                Ver en el mapa
+              </Link>
+            ) : (
+              <a className="boton-secundario-claro" href={enlaceGoogleMaps(empresa.lat, empresa.lng)} target="_blank" rel="noopener noreferrer">
+                Abrir en Google Maps
+              </a>
+            )}
+          </>
+        ) : (
+          empresa.direccion && (
+            <a
+              className="boton boton-enlace"
+              href={enlaceBuscarDireccion([empresa.direccion, empresa.cp, empresa.municipio, empresa.provincia])}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Buscar la dirección en Google Maps
+            </a>
+          )
+        )}
+      </div>
     </section>
   );
 }

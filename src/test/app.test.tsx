@@ -12,6 +12,21 @@ vi.mock('../auth/AuthContext', () => ({
 // Leaflet necesita un navegador real; en estas pruebas de navegación se sustituye.
 vi.mock('../mapa/MapaLeaflet', () => ({ default: () => <div data-testid="mapa-simulado" /> }));
 
+// Firestore se sustituye por dos empresas ficticias: una con ubicación verificada y otra sin ella.
+vi.mock('../empresas/EmpresasContext', () => ({
+  useEmpresas: () => ({
+    empresas: [
+      { id: 't1', nombre: 'PRUEBA Con ubicación', lat: 39.47, lng: -0.37 },
+      { id: 't2', nombre: 'PRUEBA Sin ubicación' },
+    ],
+    cargando: false,
+    error: '',
+    actualizadoEn: null,
+    desdeCache: false,
+    actualizar: vi.fn(),
+  }),
+}));
+
 describe('configuración Firebase', () => {
   it('detecta variables vacías', () => {
     expect(variablesFaltantes({ apiKey: 'x', appId: '', projectId: undefined })).toEqual(['appId', 'projectId']);
@@ -40,7 +55,20 @@ describe('navegación móvil', () => {
     expect(await screen.findByRole('heading', { name: 'Mapa' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Mi ubicación/ })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Buscar empresa o municipio' })).toBeInTheDocument();
-    expect(screen.getByText(/DATOS DE PRUEBA/)).toBeInTheDocument();
+    // Ya no hay datos de prueba: el mapa solo cuenta las empresas con ubicación verificada.
+    expect(screen.queryByText(/DATOS DE PRUEBA/)).not.toBeInTheDocument();
+    expect(screen.getByText(/1 empresas en el mapa/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 sin ubicación verificada' })).toHaveAttribute('href', '/empresas?filtro=sin-ubicacion');
+  });
+
+  it('abre el módulo Empresas con el listado completo', async () => {
+    render(
+      <MemoryRouter initialEntries={['/empresas']}>
+        <Rutas />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Empresas' })).toBeInTheDocument();
+    expect(screen.getByText('PRUEBA Sin ubicación')).toBeInTheDocument();
   });
 
   it('abre el módulo Licitaciones', () => {

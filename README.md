@@ -10,8 +10,8 @@ PWA comercial independiente para la actividad en DISANO. Optimizada para móvile
 
 | Módulo | Estado |
 | --- | --- |
-| Mapa | Fase 2 hecha (con empresas ficticias de prueba) |
-| Empresas | Pendiente |
+| Mapa | Fase 3: empresas reales con ubicación verificada |
+| Empresas | Fase 3: listado completo y «Empresas cercanas» |
 | Licitaciones | Pendiente |
 | Seguimiento | Pendiente |
 
@@ -61,10 +61,21 @@ Código en `src/mapa/` y `src/pages/MapaPage.tsx`.
 - Buscador por nombre o municipio (sin distinguir tildes ni mayúsculas).
 - Marcadores agrupados (`leaflet.markercluster` 1.5.3) y ficha con dirección,
   municipio, teléfono y botón «Abrir en Google Maps».
-- Empresas: `src/mapa/useEmpresasMapa.ts` es el único punto de origen de datos.
-  Hoy devuelve las 14 empresas **ficticias** de `src/mapa/datosPrueba.ts`
-  (nombre «PRUEBA …», marcador naranja, aviso «DATOS DE PRUEBA»). En la Fase 3 se
-  sustituirán por las empresas reales de Firestore.
+- Solo muestra empresas con coordenadas **verificadas al portal exacto** (nunca el centro del municipio).
+
+## Empresas (Fase 3)
+
+- Colección Firestore `empresas`: 1.110 empresas admitidas de ASELEC (Valencia) y AIECS (Castellón).
+  ID fijo por fuente (`aselec-1000813`, `aiecs-001`): reimportar sobrescribe, no duplica.
+- Campos: nombre, direccion, cp, municipio, provincia, telefono, email, web, actividad,
+  servicios, fuente, idFuente, urlFuente, clasificacion, `ubicacion` {lat, lng} (solo si
+  verificada), geoEstado, geoDetalle y `duplicado` {estado PROBABLE|POSIBLE, con, revisado}.
+- `src/empresas/EmpresasContext.tsx` carga la colección una vez por sesión, con caché local
+  de Firestore: reutiliza la copia 12 h (menos lecturas, funciona sin conexión) y tiene botón «Actualizar».
+- Pantalla Empresas: buscador, filtros (todas / en el mapa / sin ubicación) y «Empresas cercanas»
+  (ordenadas por distancia en línea recta; si no hay permiso de GPS, el listado sigue funcionando).
+- Los scripts de recopilación, clasificación, geolocalización e importación están en `directorios/`
+  (fuera de Git porque contiene datos personales).
 
 ## Seguridad
 

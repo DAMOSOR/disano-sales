@@ -273,3 +273,122 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
   .mapa-aviso { right: auto; max-width: 420px; left: 56px; }
   .mapa-buscador input, .mapa-resultados { max-width: 480px; }
 }
+
+/* ---------- Fase 3: Empresas ---------- */
+
+.mapa-resumen {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--gris);
+  background: var(--azul-claro);
+}
+.mapa-resumen a { color: var(--azul); font-weight: 600; }
+
+.mapa-botones a.boton-mapa { display: flex; align-items: center; text-decoration: none; }
+
+.etiqueta-duplicado { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: #7a4100; }
+.ficha-actividad { font-size: 14px; max-height: 6em; overflow-y: auto; }
+.ficha-nota { margin: 0 0 10px; font-size: 14px; }
+.ficha { max-height: 85%; overflow-y: auto; }
+.ficha-botones { display: flex; flex-direction: column; gap: 8px; }
+
+.boton-secundario-claro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--azul);
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--azul);
+  border-radius: 8px;
+}
+
+.empresas-pagina { padding-bottom: 24px; }
+.empresas-resumen { margin-top: 0; font-size: 14px; }
+
+.enlace-boton {
+  padding: 0;
+  font-size: inherit;
+  color: var(--azul);
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  border: none;
+}
+
+.campo-busqueda {
+  width: 100%;
+  font-size: 17px;
+  padding: 12px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+}
+
+.empresas-acciones { margin: 12px 0; }
+.empresas-acciones .boton { width: 100%; }
+
+.aviso { padding: 12px; color: #fff; background: var(--rojo); border-radius: 8px; }
+
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+.filtro {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--azul);
+  background: #fff;
+  border: 1px solid var(--azul);
+  border-radius: 20px;
+}
+.filtro-activo { color: #fff; background: var(--azul); }
+
+.lista-empresas { list-style: none; margin: 0; padding: 0; }
+.lista-empresas button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'nombre distancia' 'detalle distancia';
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 4px;
+  text-align: left;
+  font-size: 16px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #eee;
+}
+.lista-nombre { grid-area: nombre; font-weight: 600; }
+.lista-detalle { grid-area: detalle; color: var(--gris); font-size: 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lista-distancia { grid-area: distancia; font-weight: 700; color: var(--azul); white-space: nowrap; }
+.etiqueta-sin-ubicacion, .etiqueta-dup {
+  padding: 1px 6px;
+  font-size: 12px;
+  border-radius: 4px;
+  background: #eee;
+  color: #555;
+}
+.etiqueta-dup { background: #ffe8c2; color: #7a4100; }
+
+.boton-mas {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  font-size: 16px;
+  color: var(--azul);
+  background: var(--azul-claro);
+  border: none;
+  border-radius: 8px;
+}
+
+.ficha-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(0, 0, 0, 0.35);
+}
+.ficha-fondo .ficha { position: fixed; }

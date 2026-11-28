@@ -6,10 +6,13 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { ModuloPendiente } from './pages/ModuloPendiente';
 import { ConfigPendiente } from './pages/ConfigPendiente';
+import { EmpresasProvider } from './empresas/EmpresasContext';
 
 // El mapa (Leaflet) se descarga aparte para que el inicio de la app sea más rápido.
 const MapaPage = lazy(() => import('./pages/MapaPage'));
+const EmpresasPage = lazy(() => import('./pages/EmpresasPage'));
 const cargandoMapa = <p className="nota pagina">Cargando mapa…</p>;
+const cargandoPagina = <p className="nota pagina">Cargando…</p>;
 
 export function Rutas() {
   return (
@@ -23,7 +26,14 @@ export function Rutas() {
             </Suspense>
           }
         />
-        <Route path="/empresas" element={<ModuloPendiente titulo="Empresas" />} />
+        <Route
+          path="/empresas"
+          element={
+            <Suspense fallback={cargandoPagina}>
+              <EmpresasPage />
+            </Suspense>
+          }
+        />
         <Route path="/licitaciones" element={<ModuloPendiente titulo="Licitaciones" />} />
         <Route path="/seguimiento" element={<ModuloPendiente titulo="Seguimiento" />} />
       </Route>
@@ -36,7 +46,12 @@ function Contenido() {
   const { usuario, cargando } = useAuth();
   if (cargando) return <main className="centrado"><p className="nota">Cargando…</p></main>;
   if (!usuario) return <LoginPage />;
-  return <Rutas />;
+  // Las empresas se cargan una vez por sesión y las comparten Mapa y Empresas.
+  return (
+    <EmpresasProvider>
+      <Rutas />
+    </EmpresasProvider>
+  );
 }
 
 export default function App() {

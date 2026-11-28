@@ -1,6 +1,11 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 
 /**
  * Configuración del proyecto Firebase propio de DISANO SALES.
@@ -32,7 +37,10 @@ let db: Firestore | null = null;
 if (firebaseConfigurado) {
   app = initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = getFirestore(app);
+  // Caché local persistente: los datos ya descargados se reutilizan (menos lecturas y uso sin conexión).
+  db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  });
 }
 
 export { app, auth, db };
