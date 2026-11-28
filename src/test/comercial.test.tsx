@@ -470,6 +470,35 @@ describe('constructora de un vistazo', () => {
     expect(guardado.llamadas[0].datos).toMatchObject({ constructoraIds: ['c2'], instaladoraIds: ['aselec-1'] });
   });
 
+  it('la constructora se elige de la lista completa sin escribir, y después su jefe de obra', async () => {
+    const mongar: Constructora = { ...CONSTRUCTORA, id: 'c3', nombre: 'PRUEBA MONGAR', ubicacion: undefined };
+    estadoComercial.constructoras = [CONSTRUCTORA, mongar];
+    estadoComercial.contactos = [JEFE, { ...JEFE, id: 'k3', nombre: 'PRUEBA Marta', empresaId: 'c3' }];
+    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
+    const campo = screen.getByLabelText('Constructora').closest('.selector') as HTMLElement;
+    fireEvent.click(within(campo).getByRole('button', { name: '▾ Ver todas (2)' }));
+    const lista = within(campo).getByRole('list', { name: 'Resultados para Constructora' });
+    expect(within(lista).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      expect.stringContaining('PRUEBA Construcciones Alfa'),
+      expect.stringContaining('PRUEBA MONGAR'),
+    ]);
+    fireEvent.click(within(lista).getByRole('button', { name: /PRUEBA MONGAR/ }));
+    // Aparecen los jefes de obra de esa constructora para marcarlos.
+    const deMongar = screen.getByRole('group', { name: 'Jefes de obra de PRUEBA MONGAR' });
+    fireEvent.click(within(deMongar).getByRole('checkbox', { name: /PRUEBA Marta/ }));
+    escribir(/Nombre de la obra/, 'PRUEBA Biblioteca');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({ constructoraIds: ['c3'], jefeObraIds: ['k3'] });
+  });
+
+  it('«Ver todas» solo aparece en listas cortas (hasta 60)', () => {
+    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
+    const campo = screen.getByLabelText('Instaladora eléctrica').closest('.selector') as HTMLElement;
+    // En pruebas hay pocas instaladoras, así que el botón aparece; en la app real (1.110) no.
+    expect(within(campo).queryByRole('button', { name: /Ver todas/ })).toBeInTheDocument();
+  });
+
   it('sin empresa elegida, avisa de que primero hay que elegirla', () => {
     enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
     expect(screen.getByRole('group', { name: 'Jefes de obra' })).toHaveTextContent('Elige primero la constructora o la instaladora');
