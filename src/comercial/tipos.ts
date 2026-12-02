@@ -79,6 +79,9 @@ export interface Obra {
   municipio?: string;
   provincia?: Provincia;
   direccion?: string;
+  cp?: string;
+  /** Solo si la dirección se ha verificado (portal exacto): entonces sale en el mapa. */
+  ubicacion?: Ubicacion;
   constructoraIds: string[];
   instaladoraIds: string[];
   /** Jefes de obra (colección "contactos") que llevan esta obra. */

@@ -4,11 +4,10 @@ import { useAuth } from '../auth/AuthContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
 import { eliminarEmpresa, guardarConstructora, guardarInstaladora, planEliminacion } from '../comercial/repositorio';
-import { empresasRelacionadas } from '../comercial/resumenConstructora';
 import { unirDireccion } from '../comercial/direccion';
 import { FormEmpresa, type DatosEmpresa } from '../comercial/componentes/FormEmpresa';
 import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
-import { ListaRelaciones } from '../comercial/componentes/ListaRelaciones';
+import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { Notas } from '../comercial/componentes/Notas';
 import { enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 import type { Ubicacion } from '../comercial/tipos';
@@ -34,7 +33,6 @@ interface Vista {
 
 const RUTA: Record<Tipo, string> = { constructora: '/constructoras', instaladora: '/instaladoras' };
 const LISTA: Record<Tipo, string> = { constructora: '/constructoras', instaladora: '/empresas' };
-const irA = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
 export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const { id = 'nueva' } = useParams();
@@ -43,7 +41,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const { usuario } = useAuth();
   const { empresas, recargarLocal } = useEmpresas();
   const comercial = useComercial();
-  const { constructoras, obras, contactos, relaciones, cargando } = comercial;
+  const { constructoras, obras, contactos, cargando } = comercial;
   const otro: Tipo = tipo === 'constructora' ? 'instaladora' : 'constructora';
 
   const vista = useMemo<Vista | undefined>(() => {
@@ -112,6 +110,12 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
       <section className="pagina">
         {esNueva ? <Link to={LISTA[tipo]}>← Volver</Link> : <button type="button" className="enlace-boton" onClick={() => setEditando(false)}>← Volver</button>}
         <h1>{esNueva ? `Nueva ${tipo}` : `Editar ${tipo}`}</h1>
+        {esNueva && tipo === 'instaladora' && (
+          <div className="formulario-bloque">
+            <SelectorEmpresa etiqueta="¿Ya está en el listado? Búscala" opciones={empresas} seleccionados={[]} onCambio={(x) => x[0] && navegar(`/instaladoras/${x[0]}`)} />
+            <small className="ayuda">Si no aparece, escríbela a mano debajo.</small>
+          </div>
+        )}
         <FormEmpresa tipo={tipo} inicial={vista} onGuardar={guardar} onCancelar={esNueva ? undefined : () => setEditando(false)} />
       </section>
     );
@@ -129,14 +133,14 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const v = vista;
   const campoObra = tipo === 'constructora' ? 'constructoraIds' : 'instaladoraIds';
   const obrasDe = obras.filter((o) => o[campoObra].includes(v.id));
-  const personas = contactos.filter((k) => k.empresaTipo === tipo && k.empresaId === v.id);
   // Todas las personas registradas en la empresa son sus jefes de obra.
-  const jefes = personas;
-  const vinculadas = empresasRelacionadas(tipo, v.id, relaciones, obras, contactos);
+  const jefes = contactos.filter((k) => k.empresaTipo === tipo && k.empresaId === v.id);
   const nombreOtra = (x: string) => (otro === 'instaladora' ? empresas.find((e) => e.id === x)?.nombre : constructoras.find((c) => c.id === x)?.nombre) ?? x;
   const nombreContacto = (x: string) => contactos.find((k) => k.id === x)?.nombre ?? x;
+  // Jefes de ESTA empresa en una obra (los de la otra empresa salen en la ficha de la obra).
+  const jefesEn = (o: (typeof obras)[number]) => o.jefeObraIds.filter((j) => jefes.some((k) => k.id === j));
   const obrasFiltradas =
-    filtroJefe === 'todas' ? obrasDe : filtroJefe === 'sin-jefe' ? obrasDe.filter((o) => o.jefeObraIds.length === 0) : obrasDe.filter((o) => o.jefeObraIds.includes(filtroJefe));
+    filtroJefe === 'todas' ? obrasDe : filtroJefe === 'sin-jefe' ? obrasDe.filter((o) => jefesEn(o).length === 0) : obrasDe.filter((o) => o.jefeObraIds.includes(filtroJefe));
   const plan = planEliminacion(tipo, v.id, comercial);
 
   const borrar = async () => {
@@ -182,13 +186,6 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
         </div>
       </div>
 
-      <nav className="vistazo" aria-label="De un vistazo">
-        {/* Botones, no enlaces "#…": con HashRouter un "#obras" cambiaría de pantalla. */}
-        <button type="button" onClick={() => irA('obras')}><strong>{obrasDe.length}</strong> obras</button>
-        <button type="button" onClick={() => irA(`contactos-${tipo}`)}><strong>{jefes.length}</strong> jefes de obra</button>
-        <button type="button" onClick={() => irA('relacionadas')}><strong>{vinculadas.length}</strong> {otro === 'instaladora' ? 'instaladoras' : 'constructoras'}</button>
-      </nav>
-
       <section className="bloque" id="obras" aria-label="Obras">
         <h2>Obras ({obrasDe.length})</h2>
         {jefes.length > 0 && obrasDe.length > 0 && (
@@ -212,10 +209,10 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
                   <span className="tarjeta-obra-cuerpo">
                     <span className="tarjeta-obra-titulo">
                       <strong>{o.nombre}</strong>
-                      <span className="estado">{o.estado}</span>
+                      {o.provincia && <span className="estado">{o.provincia}</span>}
                     </span>
                     {o.municipio && <small>📍 {o.municipio}</small>}
-                    <small>👷 Jefe de obra: {o.jefeObraIds.length ? o.jefeObraIds.map(nombreContacto).join(', ') : 'sin asignar'}</small>
+                    <small>👷 Jefes: {jefesEn(o).length ? jefesEn(o).map(nombreContacto).join(', ') : 'sin asignar'}</small>
                     <small>
                       {otro === 'instaladora' ? '⚡ Instaladora' : '🏢 Constructora'}: {otras.length ? otras.join(', ') : 'sin asignar'}
                     </small>
@@ -232,28 +229,6 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
       </section>
 
       <ContactosEmpresa empresaTipo={tipo} empresaId={v.id} titulo="Jefes de obra" />
-
-      <section className="bloque" id="relacionadas" aria-label={otro === 'instaladora' ? 'Instaladoras relacionadas' : 'Constructoras relacionadas'}>
-        <h2>
-          {otro === 'instaladora' ? 'Instaladoras' : 'Constructoras'} relacionadas ({vinculadas.length})
-        </h2>
-        {vinculadas.length === 0 && <p className="nota">Ninguna todavía. Se añaden al asignar obras.</p>}
-        <ul className="lista-contactos">
-          {vinculadas.map((x) => (
-            <li key={x.id}>
-              <div className="contacto-cabecera">
-                <Link to={`${RUTA[otro]}/${x.id}`}><strong>{nombreOtra(x.id)}</strong></Link>
-                {x.verificada && <span className="estado estado-ok">VERIFICADA</span>}
-              </div>
-              <small>{x.vias.join(' · ')}</small>
-            </li>
-          ))}
-        </ul>
-        <details className="desplegable">
-          <summary>Relaciones registradas</summary>
-          <ListaRelaciones lado={tipo} entidadId={v.id} />
-        </details>
-      </section>
 
       {(v.extra.length > 0 || v.email || v.web) && (
         <details className="desplegable">

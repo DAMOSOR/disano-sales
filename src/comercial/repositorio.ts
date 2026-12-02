@@ -38,7 +38,7 @@ function base(): Firestore {
 const CAMPOS: Record<ColeccionComercial, string[]> = {
   constructoras: ['nombre', 'cif', 'direccion', 'cp', 'municipio', 'provincia', 'telefono', 'email', 'web', 'contacto', 'fuente', 'observaciones', 'estadoVerificacion', 'ubicacion'],
   relaciones: ['constructoraId', 'instaladoraId', 'obraId', 'tipo', 'fuente', 'fechaComprobacion', 'observaciones', 'estado'],
-  obras: ['nombre', 'municipio', 'provincia', 'direccion', 'constructoraIds', 'instaladoraIds', 'jefeObraIds', 'promotor', 'importe', 'fechaAdjudicacion', 'estado', 'fuente', 'enlaceExpediente', 'observaciones'],
+  obras: ['nombre', 'municipio', 'provincia', 'direccion', 'cp', 'ubicacion', 'constructoraIds', 'instaladoraIds', 'jefeObraIds', 'promotor', 'importe', 'fechaAdjudicacion', 'estado', 'fuente', 'enlaceExpediente', 'observaciones'],
   oportunidades: ['obraId', 'constructoraId', 'instaladoraId', 'contacto', 'potencial', 'importeEstimado', 'estado', 'proximaAccion', 'fechaProximaAccion', 'observaciones'],
   contactos: ['nombre', 'rol', 'cargo', 'telefonos', 'emails', 'empresaTipo', 'empresaId', 'instaladoraIds', 'fuente', 'observaciones'],
   // Instaladoras (alta y edición desde la app).
@@ -228,6 +228,35 @@ export async function eliminarEmpresa(tipo: 'constructora' | 'instaladora', id: 
     ops.slice(i, i + 400).forEach((op) => op(lote));
     await lote.commit();
   }
+}
+
+/** Añade varios jefes de obra a una obra (solo toca jefeObraIds). */
+export async function anadirJefesObra(obraId: string, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await updateDoc(doc(base(), 'obras', obraId), { jefeObraIds: arrayUnion(...ids), actualizadoEn: serverTimestamp() });
+}
+
+/** Quita jefes de obra de una obra (no borra a las personas). */
+export async function quitarJefesObra(obraId: string, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await updateDoc(doc(base(), 'obras', obraId), { jefeObraIds: arrayRemove(...ids), actualizadoEn: serverTimestamp() });
+}
+
+/**
+ * Elimina una obra y sus notas. No borra empresas ni jefes de obra:
+ * las relaciones y oportunidades que la citaban solo pierden el enlace a la obra.
+ */
+export async function eliminarObra(id: string): Promise<void> {
+  const b = base();
+  const lote = writeBatch(b);
+  const notas = await getDocs(query(collection(b, COLECCIONES.notas), where('entidadId', '==', id)));
+  notas.forEach((n) => lote.delete(n.ref));
+  for (const col of ['relaciones', 'oportunidades'] as const) {
+    const refs = await getDocs(query(collection(b, col), where('obraId', '==', id)));
+    refs.forEach((r) => lote.update(r.ref, { obraId: deleteField(), actualizadoEn: serverTimestamp() }));
+  }
+  lote.delete(doc(b, 'obras', id));
+  await lote.commit();
 }
 
 /** Elimina un contacto y lo quita de las obras que llevaba. */

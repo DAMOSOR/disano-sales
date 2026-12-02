@@ -27,7 +27,7 @@ export interface Empresa {
   /** «Datos comprobados» marcado por el usuario. */
   estadoVerificacion?: 'VERIFICADA';
   /** En el mapa: tipo de empresa (por defecto, instaladora). */
-  tipo?: 'instaladora' | 'constructora';
+  tipo?: 'instaladora' | 'constructora' | 'obra';
 }
 
 /** Empresa con coordenadas verificadas: la única que puede ir al mapa. */

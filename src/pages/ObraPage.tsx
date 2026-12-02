@@ -3,17 +3,24 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
-import { guardarObra } from '../comercial/repositorio';
-import { ESTADOS_OBRA, type EstadoObra, type Obra } from '../comercial/tipos';
+import { anadirJefesObra, eliminarObra, guardarObra, quitarJefesObra } from '../comercial/repositorio';
+import { unirDireccion } from '../comercial/direccion';
+import type { Obra } from '../comercial/tipos';
+import { FormEmpresa, type DatosEmpresa } from '../comercial/componentes/FormEmpresa';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
-import { Notas } from '../comercial/componentes/Notas';
 import { FormContacto } from '../comercial/componentes/FormContacto';
 import { ImportarContactos } from '../comercial/componentes/ImportarContactos';
-import { enlaceTelefono } from '../mapa/busqueda';
+import { Notas } from '../comercial/componentes/Notas';
+import { enlaceComoLlegar, enlaceTelefono } from '../mapa/busqueda';
+
+type TipoEmpresa = 'constructora' | 'instaladora';
+const CAMPO = { constructora: 'constructoraIds', instaladora: 'instaladoraIds' } as const;
+const RUTA = { constructora: '/constructoras', instaladora: '/instaladoras' } as const;
+const FALLO = 'No se ha podido guardar. Comprueba la conexión.';
 
 /**
- * Obra: puede tener solo constructora, solo instaladora o ambas, y uno o varios jefes de obra.
- * El formulario solo guarda sus propios campos; los datos anteriores (importe, promotor…) se conservan.
+ * Obra: nombre, dirección y provincia. Una o varias constructoras e instaladoras (o ninguna),
+ * y los jefes de obra separados según la empresa a la que pertenecen.
  */
 export default function ObraPage() {
   const { id = 'nueva' } = useParams();
@@ -22,166 +29,58 @@ export default function ObraPage() {
   const navegar = useNavigate();
   const { usuario } = useAuth();
   const { empresas } = useEmpresas();
-  const { obras, constructoras, contactos, oportunidades, cargando } = useComercial();
+  const { obras, constructoras, cargando } = useComercial();
   const actual = esNueva ? undefined : obras.find((o) => o.id === id);
+  const autor = usuario?.email ?? undefined;
 
   const [editando, setEditando] = useState(esNueva);
-  const [nombre, setNombre] = useState('');
-  const [municipio, setMunicipio] = useState('');
-  const [estado, setEstado] = useState<EstadoObra>('EN ESTUDIO');
-  const [observaciones, setObservaciones] = useState('');
-  const [constructoraIds, setConstructoraIds] = useState<string[]>(params.get('constructora') ? [params.get('constructora')!] : []);
-  const [instaladoraIds, setInstaladoraIds] = useState<string[]>(params.get('instaladora') ? [params.get('instaladora')!] : []);
-  const [jefeObraIds, setJefeObraIds] = useState<string[]>([]);
-  const [error, setError] = useState('');
-  const [guardando, setGuardando] = useState(false);
-  // Alta de un jefe de obra desde la obra: en qué empresa y cómo (a mano o desde la agenda).
-  const [alta, setAlta] = useState<{ clave: string; modo: 'mano' | 'importar' } | null>(null);
+  const [anadiendo, setAnadiendo] = useState<TipoEmpresa | null>(null);
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [fallo, setFallo] = useState('');
 
-  const empezarEdicion = (o: Obra) => {
-    setNombre(o.nombre);
-    setMunicipio(o.municipio ?? '');
-    setEstado(o.estado);
-    setObservaciones(o.observaciones ?? '');
-    setConstructoraIds(o.constructoraIds);
-    setInstaladoraIds(o.instaladoraIds);
-    setJefeObraIds(o.jefeObraIds);
-    setError('');
-    setEditando(true);
-  };
-
-  // Empresas elegidas en la obra: de cada una salen sus jefes de obra registrados.
-  const empresasObra = [
-    ...constructoraIds.map((cid) => ({ tipo: 'constructora' as const, id: cid, nombre: constructoras.find((c) => c.id === cid)?.nombre ?? cid })),
-    ...instaladoraIds.map((iid) => ({ tipo: 'instaladora' as const, id: iid, nombre: empresas.find((e) => e.id === iid)?.nombre ?? iid })),
-  ];
-  const jefesDe = (tipo: string, empresaId: string) => contactos.filter((k) => k.empresaTipo === tipo && k.empresaId === empresaId);
-  // Jefes ya asignados que no son de ninguna empresa elegida (se conservan salvo que se desmarquen).
-  const jefesSueltos = jefeObraIds.filter((jid) => !empresasObra.some((e) => jefesDe(e.tipo, e.id).some((k) => k.id === jid)));
-  const marcarJefe = (jid: string, si: boolean) => setJefeObraIds((xs) => (si ? (xs.includes(jid) ? xs : [...xs, jid]) : xs.filter((x) => x !== jid)));
-  const casillaJefe = (jid: string) => {
-    const k = contactos.find((x) => x.id === jid);
-    return (
-      <label key={jid} className="casilla">
-        <input type="checkbox" checked={jefeObraIds.includes(jid)} onChange={(e) => marcarJefe(jid, e.target.checked)} />{' '}
-        <span>
-          {k?.nombre ?? jid}
-          {k?.telefonos[0] && <small> · {k.telefonos[0]}</small>}
-        </span>
-      </label>
-    );
-  };
-
-  const guardar = async () => {
-    if (!nombre.trim()) {
-      setError('Escribe el nombre de la obra.');
-      return;
-    }
-    setError('');
-    setGuardando(true);
-    try {
+  const guardarDatos = async (d: DatosEmpresa) => {
+    const direccion = { direccion: d.direccion, cp: d.cp, municipio: d.municipio, provincia: d.provincia, ubicacion: d.ubicacion };
+    if (esNueva) {
       const nuevoId = await guardarObra(
-        esNueva ? null : id,
+        null,
         {
-          nombre,
-          municipio: municipio || undefined,
-          estado,
-          observaciones: observaciones || undefined,
-          constructoraIds,
-          instaladoraIds,
-          jefeObraIds,
-          ...(esNueva ? { fuente: 'Alta manual' } : {}),
+          nombre: d.nombre,
+          ...direccion,
+          constructoraIds: params.get('constructora') ? [params.get('constructora')!] : [],
+          instaladoraIds: params.get('instaladora') ? [params.get('instaladora')!] : [],
+          jefeObraIds: [],
+          estado: 'EN ESTUDIO',
+          fuente: 'Alta manual',
         },
-        usuario?.email ?? undefined,
+        autor,
       );
       setEditando(false);
-      if (esNueva) navegar(`/obras/${nuevoId}`, { replace: true });
-    } catch {
-      setError('No se ha podido guardar. Comprueba la conexión.');
-    } finally {
-      setGuardando(false);
+      navegar(`/obras/${nuevoId}`, { replace: true });
+      return;
     }
+    const a = actual!;
+    const cambiaDireccion =
+      unirDireccion(d) !== unirDireccion(a) || Boolean(d.ubicacion) !== Boolean(a.ubicacion) || d.provincia !== a.provincia;
+    // Solo se envía lo que cambia: el resto de datos de la obra se conserva.
+    await guardarObra(id, { nombre: d.nombre, ...(cambiaDireccion ? direccion : {}) }, autor);
+    setEditando(false);
   };
 
   if (editando) {
     return (
       <section className="pagina">
-        {esNueva ? <button type="button" className="enlace-boton" onClick={() => navegar(-1)}>← Volver</button> : <button type="button" className="enlace-boton" onClick={() => setEditando(false)}>← Volver</button>}
+        <button type="button" className="enlace-boton" onClick={() => (esNueva ? navegar(-1) : setEditando(false))}>
+          ← Volver
+        </button>
         <h1>{esNueva ? 'Nueva obra' : 'Editar obra'}</h1>
-        <form
-          className="formulario-bloque"
-          aria-label="Datos de la obra"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void guardar();
-          }}
-        >
-          <div className="campo">
-            <label htmlFor="obra-nombre">
-              Nombre de la obra <span className="obligatorio">*</span>
-            </label>
-            <input id="obra-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          </div>
-          <div className="campo">
-            <label htmlFor="obra-municipio">Municipio</label>
-            <input id="obra-municipio" value={municipio} onChange={(e) => setMunicipio(e.target.value)} />
-          </div>
-          <div className="campo">
-            <label htmlFor="obra-estado">Estado</label>
-            <select id="obra-estado" value={estado} onChange={(e) => setEstado(e.target.value as EstadoObra)}>
-              {ESTADOS_OBRA.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-          <SelectorEmpresa etiqueta="Constructora" multiple opciones={constructoras} seleccionados={constructoraIds} onCambio={setConstructoraIds} />
-          <SelectorEmpresa etiqueta="Instaladora eléctrica" multiple opciones={empresas} seleccionados={instaladoraIds} onCambio={setInstaladoraIds} />
-          <fieldset className="campo grupo-jefes" aria-label="Jefes de obra">
-            <legend>Jefes de obra</legend>
-            {empresasObra.length === 0 && <small className="ayuda">Elige primero la constructora o la instaladora: aquí saldrán sus jefes de obra.</small>}
-            {empresasObra.map((emp) => {
-              const clave = `${emp.tipo}:${emp.id}`;
-              const suyos = jefesDe(emp.tipo, emp.id);
-              return (
-                <div key={clave} className="jefes-empresa" role="group" aria-label={`Jefes de obra de ${emp.nombre}`}>
-                  <strong>{emp.nombre}</strong>
-                  {suyos.length === 0 && <small className="ayuda">Sin jefes de obra registrados.</small>}
-                  {suyos.map((k) => casillaJefe(k.id))}
-                  {alta?.clave === clave ? (
-                    alta.modo === 'mano' ? (
-                      <FormContacto empresaTipo={emp.tipo} empresaId={emp.id} onCerrar={() => setAlta(null)} onGuardado={(jid) => marcarJefe(jid, true)} />
-                    ) : (
-                      <ImportarContactos empresaTipo={emp.tipo} empresaId={emp.id} onCerrar={() => setAlta(null)} onImportados={(ids) => ids.forEach((jid) => marcarJefe(jid, true))} />
-                    )
-                  ) : (
-                    <div className="botones-fila">
-                      <button type="button" className="boton-secundario-claro" onClick={() => setAlta({ clave, modo: 'mano' })}>
-                        + Añadir a mano
-                      </button>
-                      <button type="button" className="boton-secundario-claro" onClick={() => setAlta({ clave, modo: 'importar' })}>
-                        📱 Importar de mis contactos
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {jefesSueltos.length > 0 && (
-              <div className="jefes-empresa" role="group" aria-label="Otros jefes asignados">
-                <strong>Otros asignados</strong>
-                {jefesSueltos.map(casillaJefe)}
-              </div>
-            )}
-          </fieldset>
-          <div className="campo">
-            <label htmlFor="obra-observaciones">Observaciones</label>
-            <textarea id="obra-observaciones" rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
-          </div>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="boton" disabled={guardando}>
-            {guardando ? 'Guardando…' : 'Guardar'}
-          </button>
-        </form>
+        <FormEmpresa
+          tipo="obra"
+          inicial={actual && { nombre: actual.nombre, direccion: actual.direccion, cp: actual.cp, municipio: actual.municipio, provincia: actual.provincia, ubicacion: actual.ubicacion }}
+          onGuardar={guardarDatos}
+          onCancelar={esNueva ? undefined : () => setEditando(false)}
+        />
+        {esNueva && <p className="ayuda">Después de guardar podrás añadir constructoras, instaladoras y jefes de obra.</p>}
       </section>
     );
   }
@@ -189,77 +88,209 @@ export default function ObraPage() {
   if (!actual) {
     return (
       <section className="pagina">
-        <Link to="/seguimiento?pestana=obras">← Obras</Link>
-        <p className="nota">{cargando ? 'Cargando…' : esNueva ? 'Guardando…' : 'No se encuentra esta obra.'}</p>
+        <Link to="/obras">← Obras</Link>
+        <p className="nota">{cargando ? 'Cargando…' : 'No se encuentra esta obra.'}</p>
       </section>
     );
   }
 
   const o = actual;
-  const opsDe = oportunidades.filter((p) => p.obraId === o.id);
+  const nombreDe = (tipo: TipoEmpresa, eid: string) =>
+    (tipo === 'constructora' ? constructoras.find((c) => c.id === eid)?.nombre : empresas.find((e) => e.id === eid)?.nombre) ?? eid;
+
+  const anadirEmpresa = async (tipo: TipoEmpresa, eid: string | undefined) => {
+    if (!eid) return;
+    setFallo('');
+    try {
+      await guardarObra(o.id, { [CAMPO[tipo]]: [...o[CAMPO[tipo]], eid] }, autor);
+      setAnadiendo(null);
+    } catch {
+      setFallo(FALLO);
+    }
+  };
+
+  const borrar = async () => {
+    setBorrando(true);
+    setFallo('');
+    try {
+      await eliminarObra(o.id);
+      navegar('/obras', { replace: true });
+    } catch {
+      setFallo('No se ha podido eliminar. Comprueba la conexión.');
+      setBorrando(false);
+    }
+  };
+
+  const seccion = (tipo: TipoEmpresa) => {
+    const ids = o[CAMPO[tipo]];
+    const plural = tipo === 'constructora' ? 'Constructoras' : 'Instaladoras';
+    const opciones = (tipo === 'constructora' ? constructoras : empresas).filter((x) => !ids.includes(x.id));
+    return (
+      <section className={`bloque seccion-${tipo}`} aria-label={`${plural} de la obra`}>
+        <h2>
+          {tipo === 'constructora' ? '🏢' : '⚡'} {plural} ({ids.length})
+        </h2>
+        {ids.length === 0 && <p className="nota">{tipo === 'constructora' ? 'Sin constructora asignada.' : 'Sin instaladora adjudicada.'}</p>}
+        {ids.map((eid) => (
+          <BloqueEmpresa key={eid} obra={o} tipo={tipo} empresaId={eid} nombre={nombreDe(tipo, eid)} onFallo={setFallo} />
+        ))}
+        {anadiendo === tipo ? (
+          <div className="formulario-bloque">
+            <SelectorEmpresa etiqueta={`Añadir ${tipo}`} opciones={opciones} seleccionados={[]} onCambio={(x) => void anadirEmpresa(tipo, x[0])} />
+            <button type="button" className="boton-secundario-claro" onClick={() => setAnadiendo(null)}>
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="boton-secundario-claro" onClick={() => setAnadiendo(tipo)}>
+            + Añadir {tipo}
+          </button>
+        )}
+      </section>
+    );
+  };
+
   return (
     <section className="pagina">
-      <Link to="/seguimiento?pestana=obras">← Obras</Link>
+      <Link to="/obras">← Obras</Link>
       <h1>{o.nombre}</h1>
       <p className="etiquetas">
-        <span className="estado">{o.estado}</span>
-        {o.municipio && <span>{o.municipio}</span>}
+        <span className="etiqueta-tipo tipo-obra">Obra</span>
+        {o.provincia && <span className="estado">{o.provincia}</span>}
+        <span className={`estado ${o.ubicacion ? 'estado-ok' : ''}`}>{o.ubicacion ? 'En el mapa' : 'Sin ubicación'}</span>
       </p>
-      {o.observaciones && <p>{o.observaciones}</p>}
-      <button type="button" className="boton-secundario-claro" onClick={() => empezarEdicion(o)}>
-        Editar obra
-      </button>
+      {unirDireccion(o) && <p className="direccion-linea">{unirDireccion(o)}</p>}
+      <div className="ficha-botones">
+        {o.ubicacion && (
+          <a className="boton boton-enlace" href={enlaceComoLlegar(o.ubicacion.lat, o.ubicacion.lng)} target="_blank" rel="noopener noreferrer">
+            Cómo llegar (Google Maps)
+          </a>
+        )}
+        <div className="botones-dos">
+          {o.ubicacion && (
+            <Link className="boton-secundario-claro" to={`/mapa?obra=${encodeURIComponent(o.id)}`}>
+              Ver en el mapa
+            </Link>
+          )}
+          <button type="button" className="boton-secundario-claro" onClick={() => setEditando(true)}>
+            Editar
+          </button>
+        </div>
+      </div>
+      {fallo && <p className="error" role="alert">{fallo}</p>}
 
-      <section className="bloque" aria-label="Empresas de la obra">
-        <h3>Constructora</h3>
-        {o.constructoraIds.length === 0 ? <p className="nota">Sin asignar.</p> : (
-          <ul className="lista-simple">
-            {o.constructoraIds.map((cid) => (
-              <li key={cid}><Link to={`/constructoras/${cid}`}>{constructoras.find((c) => c.id === cid)?.nombre ?? cid}</Link></li>
-            ))}
-          </ul>
-        )}
-        <h3>Instaladora eléctrica</h3>
-        {o.instaladoraIds.length === 0 ? <p className="nota">Sin asignar.</p> : (
-          <ul className="lista-simple">
-            {o.instaladoraIds.map((iid) => {
-              const e = empresas.find((x) => x.id === iid);
-              return <li key={iid}><Link to={`/instaladoras/${iid}`}>{e?.nombre ?? iid}</Link>{e?.municipio && <small> · {e.municipio}</small>}</li>;
-            })}
-          </ul>
-        )}
-        <h3>Jefes de obra</h3>
-        {o.jefeObraIds.length === 0 ? <p className="nota">Sin asignar.</p> : (
-          <ul className="lista-simple">
-            {o.jefeObraIds.map((jid) => {
-              const k = contactos.find((x) => x.id === jid);
-              return (
-                <li key={jid}>
-                  {k?.nombre ?? jid}
-                  {k?.telefonos[0] && <> · <a href={enlaceTelefono(k.telefonos[0])}>📞 {k.telefonos[0]}</a></>}
-                  {k?.emails[0] && <> · <a href={`mailto:${k.emails[0]}`}>✉️ {k.emails[0]}</a></>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {seccion('constructora')}
+      {seccion('instaladora')}
 
-      <section className="bloque" aria-label="Oportunidades de la obra">
-        <h2>Oportunidades de iluminación</h2>
-        {opsDe.length === 0 ? <p className="nota">Ninguna registrada.</p> : (
-          <ul className="lista-simple">
-            {opsDe.map((p) => (
-              <li key={p.id}><Link to={`/oportunidades/${p.id}`}>{p.estado} · potencial {p.potencial.toLowerCase()}</Link></li>
-            ))}
-          </ul>
-        )}
-        <Link className="boton-secundario-claro" to={`/oportunidades/nueva?obra=${encodeURIComponent(o.id)}`}>
-          + Nueva oportunidad en esta obra
-        </Link>
-      </section>
-
+      {o.observaciones && <p className="nota">Observaciones: {o.observaciones}</p>}
       <Notas entidadTipo="obra" entidadId={o.id} />
+
+      <section className="bloque zona-peligro" aria-label="Eliminar">
+        {!confirmarBorrado ? (
+          <button type="button" className="boton-peligro" onClick={() => setConfirmarBorrado(true)}>
+            Eliminar obra
+          </button>
+        ) : (
+          <div className="confirmar" role="alertdialog" aria-label={`¿Eliminar ${o.nombre}?`}>
+            <p>
+              <strong>¿Eliminar la obra «{o.nombre}»?</strong> No se puede deshacer. Se borran la obra y sus notas; las empresas y los jefes de obra no se borran.
+            </p>
+            <div className="botones-fila">
+              <button type="button" className="boton-peligro" disabled={borrando} onClick={() => void borrar()}>
+                {borrando ? 'Eliminando…' : 'Sí, eliminar'}
+              </button>
+              <button type="button" className="boton-secundario-claro" onClick={() => setConfirmarBorrado(false)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
     </section>
+  );
+}
+
+/** Una empresa dentro de la obra, con SUS jefes de obra asignados a esta obra. */
+function BloqueEmpresa({ obra, tipo, empresaId, nombre, onFallo }: { obra: Obra; tipo: TipoEmpresa; empresaId: string; nombre: string; onFallo: (m: string) => void }) {
+  const { usuario } = useAuth();
+  const { contactos } = useComercial();
+  const [modo, setModo] = useState<'mano' | 'importar' | null>(null);
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
+  const suyos = contactos.filter((k) => k.empresaTipo === tipo && k.empresaId === empresaId);
+  const asignados = suyos.filter((k) => obra.jefeObraIds.includes(k.id));
+  const libres = suyos.filter((k) => !obra.jefeObraIds.includes(k.id));
+  const hacer = (p: Promise<unknown>) => p.catch(() => onFallo(FALLO));
+
+  const quitarEmpresa = () =>
+    hacer(
+      guardarObra(
+        obra.id,
+        { [CAMPO[tipo]]: obra[CAMPO[tipo]].filter((x) => x !== empresaId), jefeObraIds: obra.jefeObraIds.filter((j) => !suyos.some((k) => k.id === j)) },
+        usuario?.email ?? undefined,
+      ),
+    );
+
+  return (
+    <div className={`empresa-obra empresa-obra-${tipo}`} role="group" aria-label={`${tipo === 'constructora' ? 'Constructora' : 'Instaladora'} ${nombre}`}>
+      <div className="empresa-obra-cabecera">
+        <Link to={`${RUTA[tipo]}/${empresaId}`}>
+          <strong>{nombre}</strong> ›
+        </Link>
+        <button type="button" className="enlace-boton" onClick={() => setConfirmarQuitar(true)}>
+          Quitar
+        </button>
+      </div>
+      {confirmarQuitar && (
+        <div className="confirmar" role="alertdialog" aria-label={`¿Quitar ${nombre} de la obra?`}>
+          <p>¿Quitar a {nombre} de esta obra? Sus jefes de obra dejarán de estar asignados a ella (no se borran).</p>
+          <div className="botones-fila">
+            <button type="button" className="boton-peligro" onClick={() => void quitarEmpresa()}>
+              Sí, quitar
+            </button>
+            <button type="button" className="boton-secundario-claro" onClick={() => setConfirmarQuitar(false)}>
+              No
+            </button>
+          </div>
+        </div>
+      )}
+      <p className="empresa-obra-sub">Jefes de obra de {nombre}</p>
+      {asignados.length === 0 && <small className="ayuda">Sin jefe de obra asignado.</small>}
+      <ul className="jefes-lista" aria-label={`Jefes de obra de ${nombre} en esta obra`}>
+        {asignados.map((k) => (
+          <li key={k.id}>
+            <span className="jefe-nombre">{k.nombre}</span>
+            {k.telefonos[0] && <a href={enlaceTelefono(k.telefonos[0])} aria-label={`Llamar a ${k.nombre}`}>📞</a>}
+            {k.emails[0] && <a href={`mailto:${k.emails[0]}`} aria-label={`Correo a ${k.nombre}`}>✉️</a>}
+            <button type="button" className="enlace-boton" aria-label={`Quitar a ${k.nombre} de esta obra`} onClick={() => void hacer(quitarJefesObra(obra.id, [k.id]))}>
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      {libres.length > 0 && (
+        <div className="jefes-libres">
+          <small>Ya registrados en {nombre}:</small>
+          {libres.map((k) => (
+            <button key={k.id} type="button" className="filtro" onClick={() => void hacer(anadirJefesObra(obra.id, [k.id]))}>
+              + {k.nombre}
+            </button>
+          ))}
+        </div>
+      )}
+      {modo === 'mano' ? (
+        <FormContacto empresaTipo={tipo} empresaId={empresaId} onCerrar={() => setModo(null)} onGuardado={(jid) => void hacer(anadirJefesObra(obra.id, [jid]))} />
+      ) : modo === 'importar' ? (
+        <ImportarContactos empresaTipo={tipo} empresaId={empresaId} onCerrar={() => setModo(null)} onImportados={(ids) => void hacer(anadirJefesObra(obra.id, ids))} />
+      ) : (
+        <div className="botones-fila">
+          <button type="button" className="boton-secundario-claro" onClick={() => setModo('importar')}>
+            📱 De mis contactos
+          </button>
+          <button type="button" className="boton-secundario-claro" onClick={() => setModo('mano')}>
+            + Jefe a mano
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

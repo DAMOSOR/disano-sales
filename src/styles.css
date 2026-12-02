@@ -395,7 +395,7 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Fase 4: Constructoras, obras y oportunidades ---------- */
 
-.nav-inferior { grid-template-columns: repeat(5, 1fr); }
+.nav-inferior { grid-template-columns: repeat(4, 1fr); }
 .nav-boton { font-size: 11.5px; padding: 0 2px; text-align: center; }
 
 .marcador-constructora { background: #e07b00; border-radius: 4px; }
@@ -558,3 +558,41 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .tarjeta-obra-titulo strong { font-size: 17px; color: var(--obra); }
 .tarjeta-obra small { color: #5a4a3a; font-size: 13px; }
 .tarjeta-obra-flecha { font-size: 30px; line-height: 1; color: var(--obra); font-weight: 700; }
+
+/* ---------- Rediseño: tres tipos con su color (instaladora azul, constructora verde, obra ámbar) ---------- */
+:root { --constructora: #0f6e56; --constructora-fondo: #e1f5ee; --constructora-borde: #5dcaa5; --instaladora-borde: #85b7eb; }
+.marcador-constructora { background: #1d9e75; border-radius: 50%; }
+.marcador-obra { background: #ba7517; border-radius: 4px; }
+.leyenda-instaladoras { background: var(--azul); border-radius: 50%; }
+.leyenda-constructoras { background: #1d9e75; border-radius: 50%; }
+.leyenda-obras { background: #ba7517; border-radius: 2px; }
+.tipo-constructora { color: var(--constructora); background: var(--constructora-fondo); }
+.tipo-obra { color: var(--obra); background: var(--obra-fondo); }
+
+.mapa-nuevo { position: absolute; left: 10px; bottom: 24px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.boton-nuevo { min-height: 52px; padding: 0 20px; font-size: 17px; font-weight: 700; color: #fff; background: var(--azul); border: 0; border-radius: 26px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); cursor: pointer; }
+.mapa-nuevo-menu { display: flex; flex-direction: column; background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); overflow: hidden; }
+.mapa-nuevo-menu a { min-height: 48px; display: flex; align-items: center; padding: 0 18px; font-size: 16px; color: var(--texto); text-decoration: none; border-bottom: 1px solid #eee; }
+.mapa-nuevo-menu a:last-child { border-bottom: 0; }
+
+/* Obra: una caja por empresa con sus jefes de obra */
+.empresa-obra { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid; }
+.empresa-obra-constructora { background: var(--constructora-fondo); border-color: var(--constructora-borde); }
+.empresa-obra-instaladora { background: var(--azul-claro); border-color: var(--instaladora-borde); }
+.empresa-obra-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.empresa-obra-cabecera a { font-size: 16px; text-decoration: none; }
+.empresa-obra-constructora .empresa-obra-cabecera a { color: var(--constructora); }
+.empresa-obra-instaladora .empresa-obra-cabecera a { color: var(--azul); }
+.empresa-obra-sub { margin: 0; font-size: 13px; font-weight: 600; color: var(--gris); }
+.jefes-lista { list-style: none; margin: 0; padding: 0; }
+.jefes-lista li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.jefes-lista a { text-decoration: none; }
+.jefe-nombre { flex: 1; font-weight: 600; }
+.jefes-libres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jefes-libres small { width: 100%; color: var(--gris); }
+
+/* Ficha de empresa: jefes agrupados por obra */
+.grupo-jefes-obra { padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--obra-borde); border-left: 6px solid var(--obra); border-radius: 0; background: var(--obra-fondo); }
+.grupo-jefes-titulo { display: block; min-height: 32px; font-weight: 700; color: var(--obra); text-decoration: none; }
+.grupo-sin-obra { background: #f6f6f6; border-color: #ddd; border-left-color: #999; }
+.grupo-sin-obra .grupo-jefes-titulo { color: var(--gris); }

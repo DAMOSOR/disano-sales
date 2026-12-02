@@ -54,6 +54,15 @@ vi.mock('../comercial/repositorio', async (orig) => {
     guardarContacto: registrar('contactos'),
     crearContactos: async (lista: unknown[]) => lista.map((_, i) => `importado-${i}`),
     asignarJefeObra: async () => {},
+    anadirJefesObra: async (obraId: string, ids: string[]) => {
+      guardado.llamadas.push({ coleccion: 'anadirJefes', id: obraId, datos: { ids } });
+    },
+    quitarJefesObra: async (obraId: string, ids: string[]) => {
+      guardado.llamadas.push({ coleccion: 'quitarJefes', id: obraId, datos: { ids } });
+    },
+    eliminarObra: async (id: string) => {
+      guardado.llamadas.push({ coleccion: 'eliminarObra', id, datos: {} });
+    },
     agregarNota: async () => {},
     escucharNotas: () => () => {},
   };
@@ -275,46 +284,6 @@ describe('relaciones constructora ↔ instaladora', () => {
 });
 
 // ---------- Obras ----------
-describe('obras', () => {
-  it('una obra puede tener solo instaladora (constructora sin asignar)', async () => {
-    enRuta('/obras/nueva?instaladora=aselec-1', '/obras/:id', <ObraPage />);
-    expect(screen.getByRole('list', { name: 'Instaladora eléctrica: seleccionadas' })).toHaveTextContent('PRUEBA Instaladora Uno');
-    escribir(/Nombre de la obra/, 'PRUEBA Nave');
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
-    expect(guardado.llamadas[0].datos).toMatchObject({ nombre: 'PRUEBA Nave', constructoraIds: [], instaladoraIds: ['aselec-1'], estado: 'EN ESTUDIO' });
-  });
-
-  it('una obra puede tener varias empresas', async () => {
-    estadoComercial.constructoras = [CONSTRUCTORA];
-    enRuta('/obras/nueva?constructora=c1', '/obras/:id', <ObraPage />);
-    escribir(/Nombre de la obra/, 'PRUEBA Colegio');
-    escribir('Instaladora eléctrica', 'instaladora');
-    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Uno/ }));
-    escribir('Instaladora eléctrica', 'instaladora');
-    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Dos/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
-    expect(guardado.llamadas[0].datos).toMatchObject({ nombre: 'PRUEBA Colegio', constructoraIds: ['c1'], instaladoraIds: ['aselec-1', 'aiecs-2'] });
-  });
-});
-
-// ---------- Mapa ----------
-describe('mapa con instaladoras y constructoras', () => {
-  it('filtra por tipo y solo muestra ubicaciones verificadas', () => {
-    estadoComercial.constructoras = [CONSTRUCTORA, { ...CONSTRUCTORA, id: 'c-sin', ubicacion: undefined }];
-    enRuta('/mapa', '/mapa', <MapaPage />);
-    const marcadores = () => within(screen.getByRole('list', { name: 'Marcadores' })).queryAllByRole('listitem');
-    // Ambas: 1 instaladora con ubicación + 1 constructora con ubicación (la que no tiene, no aparece).
-    expect(marcadores().map((m) => `${m.dataset.tipo}:${m.textContent}`)).toEqual(['instaladora:aselec-1', 'constructora:c1']);
-    fireEvent.click(screen.getByRole('button', { name: /^Constructoras$/ }));
-    expect(marcadores().map((m) => m.textContent)).toEqual(['c1']);
-    fireEvent.click(screen.getByRole('button', { name: /^Instaladoras$/ }));
-    expect(marcadores().map((m) => m.textContent)).toEqual(['aselec-1']);
-    expect(screen.getByText(/1 instaladoras · 1 constructoras en el mapa/)).toBeInTheDocument();
-  });
-});
-
 describe('limpieza al guardar', () => {
   it('quita espacios sobrantes y campos vacíos', async () => {
     const { limpiar } = await import('../comercial/validacion');
@@ -364,146 +333,6 @@ describe('constructora de un vistazo', () => {
     expect(r.find((x) => x.instaladoraId === 'aiecs-2')?.vias).toEqual(['Jefe de obra: PRUEBA Juan Jefe']);
   });
 
-  it('la ficha muestra obras, jefes de obra e instaladoras', () => {
-    estadoComercial.constructoras = [CONSTRUCTORA];
-    estadoComercial.obras = [OBRA];
-    estadoComercial.contactos = [JEFE];
-    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
-    const vistazo = screen.getByRole('navigation', { name: 'De un vistazo' });
-    expect(vistazo).toHaveTextContent('1 obras');
-    expect(vistazo).toHaveTextContent('1 jefes de obra');
-    expect(vistazo).toHaveTextContent('2 instaladoras');
-    const jefes = screen.getByRole('region', { name: 'Jefes de obra' });
-    expect(within(jefes).getByText('PRUEBA Juan Jefe')).toBeInTheDocument();
-    expect(within(jefes).getByRole('link', { name: '📞 600 000 001' })).toHaveAttribute('href', 'tel:600000001');
-    expect(within(jefes).getByRole('link', { name: 'PRUEBA Hospital' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Obras' })).toHaveTextContent('Jefe de obra: PRUEBA Juan Jefe');
-    // Los contadores son botones: con HashRouter un enlace "#obras" llevaba al mapa.
-    expect(within(vistazo).queryAllByRole('link')).toHaveLength(0);
-    fireEvent.click(within(vistazo).getByRole('button', { name: /obras/ }));
-    expect(screen.getByRole('region', { name: 'Obras' })).toBeInTheDocument();
-    // La obra y las instaladoras enlazan a su ficha.
-    expect(within(screen.getByRole('region', { name: 'Obras' })).getByRole('link', { name: 'Obra PRUEBA Hospital' })).toHaveAttribute('href', '/obras/o1');
-  });
-
-  it('las relaciones registradas enlazan a la instaladora y a la obra', () => {
-    estadoComercial.constructoras = [CONSTRUCTORA];
-    estadoComercial.obras = [OBRA];
-    estadoComercial.relaciones = [
-      { id: 'r1', constructoraId: 'c1', instaladoraId: 'aselec-1', tipo: 'Otra', fuente: 'Acta', estado: 'VERIFICADA', obraId: 'o1' },
-    ];
-    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
-    const rel = screen.getByRole('region', { name: 'Relaciones registradas' });
-    const enlaces = within(rel).getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(enlaces).toEqual(['/instaladoras/aselec-1', '/obras/o1']);
-  });
-
-  it('al editar una obra se conservan sus jefes de obra', async () => {
-    estadoComercial.constructoras = [CONSTRUCTORA];
-    estadoComercial.obras = [OBRA];
-    estadoComercial.contactos = [JEFE];
-    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Editar obra' }));
-    const deAlfa = screen.getByRole('group', { name: 'Jefes de obra de PRUEBA Construcciones Alfa' });
-    expect(within(deAlfa).getByRole('checkbox', { name: /PRUEBA Juan Jefe/ })).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
-    expect(guardado.llamadas[0].datos).toMatchObject({ jefeObraIds: ['k1'], instaladoraIds: ['aselec-1'], constructoraIds: ['c1'] });
-  });
-
-  it('en la obra se eligen jefes de cada empresa, o se dan de alta a mano (nombre, móvil y correo)', async () => {
-    estadoComercial.constructoras = [CONSTRUCTORA];
-    const pedro: Contacto = { ...JEFE, id: 'k2', nombre: 'PRUEBA Pedro', empresaTipo: 'instaladora', empresaId: 'aselec-1', instaladoraIds: [] };
-    estadoComercial.contactos = [JEFE, pedro];
-    enRuta('/obras/nueva?instaladora=aselec-1', '/obras/:id', <ObraPage />);
-    // Solo salen los jefes de la instaladora elegida.
-    const deUno = screen.getByRole('group', { name: 'Jefes de obra de PRUEBA Instaladora Uno' });
-    expect(within(deUno).getAllByRole('checkbox')).toHaveLength(1);
-    expect(screen.queryByText('PRUEBA Juan Jefe')).not.toBeInTheDocument();
-    fireEvent.click(within(deUno).getByRole('checkbox', { name: /PRUEBA Pedro/ }));
-
-    // Alta a mano: solo tres campos.
-    fireEvent.click(within(deUno).getByRole('button', { name: '+ Añadir a mano' }));
-    const form = screen.getByRole('form', { name: 'Nuevo jefe de obra' });
-    expect(within(form).getAllByRole('textbox').length + within(form).queryAllByRole('spinbutton').length).toBeLessThanOrEqual(3);
-    fireEvent.change(within(form).getByLabelText(/Nombre/), { target: { value: 'PRUEBA Luis Nuevo' } });
-    fireEvent.change(within(form).getByLabelText('Móvil'), { target: { value: '600 111 222' } });
-    fireEvent.change(within(form).getByLabelText('Correo electrónico'), { target: { value: 'Luis@Ejemplo.com' } });
-    fireEvent.click(within(form).getByRole('button', { name: 'Guardar jefe de obra' }));
-    await waitFor(() => expect(guardado.llamadas.find((l) => l.coleccion === 'contactos')).toBeTruthy());
-    expect(guardado.llamadas[0].datos).toMatchObject({
-      nombre: 'PRUEBA Luis Nuevo', telefonos: ['600 111 222'], emails: ['luis@ejemplo.com'], rol: 'JEFE DE OBRA', empresaTipo: 'instaladora', empresaId: 'aselec-1',
-    });
-
-    fireEvent.change(screen.getByLabelText(/Nombre de la obra/), { target: { value: 'PRUEBA Colegio' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas.find((l) => l.coleccion === 'obras')).toBeTruthy());
-    // El jefe recién creado queda asignado junto al elegido de la lista.
-    expect(guardado.llamadas.find((l) => l.coleccion === 'obras')!.datos).toMatchObject({ instaladoraIds: ['aselec-1'], jefeObraIds: ['k2', 'nuevo-contactos'] });
-  });
-
-  it('en la obra se importan jefes de la agenda y quedan asignados (solo móvil y correo principales)', async () => {
-    enRuta('/obras/nueva?instaladora=aselec-1', '/obras/:id', <ObraPage />);
-    const deUno = screen.getByRole('group', { name: 'Jefes de obra de PRUEBA Instaladora Uno' });
-    fireEvent.click(within(deUno).getByRole('button', { name: '📱 Importar de mis contactos' }));
-    const vcf = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:PRUEBA Ana', 'TEL:611222333', 'TEL:961000000', 'EMAIL:ana@x.es', 'END:VCARD'].join(String.fromCharCode(13, 10));
-    const input = document.querySelector('input[type=file]') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File([vcf], 'c.vcf', { type: 'text/vcard' })] } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Importar 1 jefe de obra' }));
-    expect(await screen.findByText('1 jefe de obra importado.')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Nombre de la obra/), { target: { value: 'PRUEBA Colegio' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas.find((l) => l.coleccion === 'obras')).toBeTruthy());
-    expect(guardado.llamadas.find((l) => l.coleccion === 'obras')!.datos).toMatchObject({ jefeObraIds: ['importado-0'] });
-  });
-
-  it('una obra admite constructora y instaladora de provincias distintas', async () => {
-    estadoComercial.constructoras = [{ ...CONSTRUCTORA, id: 'c2', nombre: 'PRUEBA Constructora Norte', cp: '12001', municipio: 'Castelló de la Plana', provincia: 'Castellón' }];
-    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
-    escribir('Constructora', 'castellon');
-    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Constructora Norte.*(Castellón)/ }));
-    escribir('Instaladora eléctrica', 'uno');
-    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Uno/ }));
-    escribir(/Nombre de la obra/, 'PRUEBA Obra en Valencia');
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
-    expect(guardado.llamadas[0].datos).toMatchObject({ constructoraIds: ['c2'], instaladoraIds: ['aselec-1'] });
-  });
-
-  it('la constructora se elige de la lista completa sin escribir, y después su jefe de obra', async () => {
-    const mongar: Constructora = { ...CONSTRUCTORA, id: 'c3', nombre: 'PRUEBA MONGAR', ubicacion: undefined };
-    estadoComercial.constructoras = [CONSTRUCTORA, mongar];
-    estadoComercial.contactos = [JEFE, { ...JEFE, id: 'k3', nombre: 'PRUEBA Marta', empresaId: 'c3' }];
-    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
-    const campo = screen.getByLabelText('Constructora').closest('.selector') as HTMLElement;
-    fireEvent.click(within(campo).getByRole('button', { name: '▾ Ver todas (2)' }));
-    const lista = within(campo).getByRole('list', { name: 'Resultados para Constructora' });
-    expect(within(lista).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      expect.stringContaining('PRUEBA Construcciones Alfa'),
-      expect.stringContaining('PRUEBA MONGAR'),
-    ]);
-    fireEvent.click(within(lista).getByRole('button', { name: /PRUEBA MONGAR/ }));
-    // Aparecen los jefes de obra de esa constructora para marcarlos.
-    const deMongar = screen.getByRole('group', { name: 'Jefes de obra de PRUEBA MONGAR' });
-    fireEvent.click(within(deMongar).getByRole('checkbox', { name: /PRUEBA Marta/ }));
-    escribir(/Nombre de la obra/, 'PRUEBA Biblioteca');
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
-    expect(guardado.llamadas[0].datos).toMatchObject({ constructoraIds: ['c3'], jefeObraIds: ['k3'] });
-  });
-
-  it('«Ver todas» solo aparece en listas cortas (hasta 60)', () => {
-    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
-    const campo = screen.getByLabelText('Instaladora eléctrica').closest('.selector') as HTMLElement;
-    // En pruebas hay pocas instaladoras, así que el botón aparece; en la app real (1.110) no.
-    expect(within(campo).queryByRole('button', { name: /Ver todas/ })).toBeInTheDocument();
-  });
-
-  it('sin empresa elegida, avisa de que primero hay que elegirla', () => {
-    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
-    expect(screen.getByRole('group', { name: 'Jefes de obra' })).toHaveTextContent('Elige primero la constructora o la instaladora');
-  });
-
   it('al editar un jefe de obra se conservan sus otros teléfonos', async () => {
     estadoComercial.constructoras = [CONSTRUCTORA];
     estadoComercial.contactos = [{ ...JEFE, telefonos: ['600 000 001', '961 000 000'], emails: ['a@b.es'] }];
@@ -523,32 +352,6 @@ describe('dirección en una línea', () => {
     expect(separarDireccion('C/ Colón 12, 46004 València')).toEqual({ direccion: 'C/ Colón 12', cp: '46004', municipio: 'València', provincia: 'Valencia' });
     expect(separarDireccion('Av. Almazora, 58 bajo, 12005 Castelló de la Plana')).toMatchObject({ direccion: 'Av. Almazora, 58 bajo', cp: '12005', provincia: 'Castellón' });
     expect(separarDireccion('Polígono sin código')).toEqual({ direccion: 'Polígono sin código' });
-  });
-});
-
-describe('ficha de instaladora', () => {
-  it('muestra obras, jefes de obra y constructoras, y filtra obras por jefe', () => {
-    estadoComercial.constructoras = [CONSTRUCTORA];
-    const pedro: Contacto = { ...JEFE, id: 'k2', nombre: 'PRUEBA Pedro', empresaTipo: 'instaladora', empresaId: 'aselec-1', instaladoraIds: [] };
-    estadoComercial.contactos = [pedro];
-    estadoComercial.obras = [
-      { id: 'o1', nombre: 'PRUEBA Hospital', constructoraIds: ['c1'], instaladoraIds: ['aselec-1'], jefeObraIds: ['k2'], estado: 'ADJUDICADA', fuente: 'x' },
-      { id: 'o2', nombre: 'PRUEBA Nave sin constructora', constructoraIds: [], instaladoraIds: ['aselec-1'], jefeObraIds: [], estado: 'EN ESTUDIO', fuente: 'x' },
-    ];
-    enRuta('/instaladoras/aselec-1', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
-    const vistazo = screen.getByRole('navigation', { name: 'De un vistazo' });
-    expect(vistazo).toHaveTextContent('2 obras');
-    expect(vistazo).toHaveTextContent('1 jefes de obra');
-    expect(vistazo).toHaveTextContent('1 constructoras');
-    const obras = screen.getByRole('region', { name: 'Obras' });
-    expect(within(obras).getByText('PRUEBA Nave sin constructora')).toBeInTheDocument();
-    expect(obras).toHaveTextContent('Constructora: sin asignar');
-    fireEvent.click(within(obras).getByRole('button', { name: 'PRUEBA Pedro' }));
-    expect(within(obras).queryByText('PRUEBA Nave sin constructora')).not.toBeInTheDocument();
-    expect(within(obras).getByText('PRUEBA Hospital')).toBeInTheDocument();
-    fireEvent.click(within(obras).getByRole('button', { name: 'Sin jefe' }));
-    expect(within(obras).getByText('PRUEBA Nave sin constructora')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Constructoras relacionadas' })).toHaveTextContent('PRUEBA Construcciones Alfa');
   });
 });
 
@@ -573,5 +376,170 @@ describe('seguimiento: obras de una empresa', () => {
     fireEvent.change(screen.getByLabelText('Obras de una constructora o instaladora'), { target: { value: 'alfa' } });
     fireEvent.click(screen.getByRole('button', { name: /PRUEBA Construcciones Alfa/ }));
     expect(within(lista()).getAllByRole('link').map((a) => a.textContent)).toEqual([expect.stringContaining('PRUEBA Hospital')]);
+  });
+});
+
+// ---------- Rediseño: obras con dirección, empresas y jefes separados ----------
+describe('obra (rediseño)', () => {
+  const PEDRO: Contacto = { ...JEFE, id: 'k2', nombre: 'PRUEBA Pedro', empresaTipo: 'instaladora', empresaId: 'aselec-1', instaladoraIds: [] };
+  const LIBRE: Contacto = { ...JEFE, id: 'k3', nombre: 'PRUEBA Libre', empresaId: 'c1' };
+  const preparar = () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.obras = [{ ...OBRA, jefeObraIds: ['k1', 'k2'], provincia: 'Valencia', direccion: 'C/ Hospital 1', cp: '46001', municipio: 'València' }];
+    estadoComercial.contactos = [JEFE, PEDRO, LIBRE];
+  };
+
+  it('nueva obra: solo nombre, dirección y provincia; nace con la empresa desde la que se crea', async () => {
+    enRuta('/obras/nueva?constructora=c1', '/obras/:id', <ObraPage />);
+    escribir(/Nombre de la obra/, 'PRUEBA Colegio');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Elige la provincia');
+    fireEvent.change(screen.getByLabelText(/Provincia/), { target: { value: 'Castellón' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({ nombre: 'PRUEBA Colegio', provincia: 'Castellón', constructoraIds: ['c1'], instaladoraIds: [], jefeObraIds: [] });
+  });
+
+  it('la provincia sale del código postal y no puede contradecirlo', async () => {
+    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
+    escribir(/Nombre de la obra/, 'PRUEBA Nave');
+    escribir('Dirección', 'C/ Mayor 1, 12001 Castelló de la Plana');
+    fireEvent.change(screen.getByLabelText(/Provincia/), { target: { value: 'Valencia' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('es de Castellón');
+    fireEvent.change(screen.getByLabelText(/Provincia/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({ cp: '12001', provincia: 'Castellón' });
+  });
+
+  it('separa los jefes de obra según sean de la constructora o de la instaladora', () => {
+    preparar();
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    const constructora = screen.getByRole('group', { name: 'Constructora PRUEBA Construcciones Alfa' });
+    const instaladora = screen.getByRole('group', { name: 'Instaladora PRUEBA Instaladora Uno' });
+    expect(within(constructora).getByRole('list', { name: /en esta obra/ })).toHaveTextContent('PRUEBA Juan Jefe');
+    expect(within(constructora).queryByText('PRUEBA Pedro')).not.toBeInTheDocument();
+    expect(within(instaladora).getByRole('list', { name: /en esta obra/ })).toHaveTextContent('PRUEBA Pedro');
+    // El jefe de la constructora que aún no está en la obra se ofrece para asignarlo.
+    fireEvent.click(within(constructora).getByRole('button', { name: '+ PRUEBA Libre' }));
+    expect(guardado.llamadas.at(-1)).toMatchObject({ coleccion: 'anadirJefes', id: 'o1', datos: { ids: ['k3'] } });
+    fireEvent.click(within(instaladora).getByRole('button', { name: 'Quitar a PRUEBA Pedro de esta obra' }));
+    expect(guardado.llamadas.at(-1)).toMatchObject({ coleccion: 'quitarJefes', id: 'o1', datos: { ids: ['k2'] } });
+  });
+
+  it('alta de un jefe a mano dentro de la instaladora: queda en esa empresa y asignado a la obra', async () => {
+    preparar();
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    const instaladora = screen.getByRole('group', { name: 'Instaladora PRUEBA Instaladora Uno' });
+    fireEvent.click(within(instaladora).getByRole('button', { name: '+ Jefe a mano' }));
+    const form = screen.getByRole('form', { name: 'Nuevo jefe de obra' });
+    fireEvent.change(within(form).getByLabelText(/Nombre/), { target: { value: 'PRUEBA Luis' } });
+    fireEvent.change(within(form).getByLabelText('Móvil'), { target: { value: '600 111 222' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar jefe de obra' }));
+    await waitFor(() => expect(guardado.llamadas.find((l) => l.coleccion === 'anadirJefes')).toBeTruthy());
+    expect(guardado.llamadas[0].datos).toMatchObject({ nombre: 'PRUEBA Luis', telefonos: ['600 111 222'], empresaTipo: 'instaladora', empresaId: 'aselec-1' });
+    expect(guardado.llamadas.find((l) => l.coleccion === 'anadirJefes')).toMatchObject({ id: 'o1', datos: { ids: ['nuevo-contactos'] } });
+  });
+
+  it('importa varios jefes de la agenda a la constructora y los asigna a la obra', async () => {
+    preparar();
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    const constructora = screen.getByRole('group', { name: 'Constructora PRUEBA Construcciones Alfa' });
+    fireEvent.click(within(constructora).getByRole('button', { name: '📱 De mis contactos' }));
+    const vcf = ['BEGIN:VCARD', 'FN:PRUEBA Ana', 'TEL:611222333', 'END:VCARD', 'BEGIN:VCARD', 'FN:PRUEBA Eva', 'TEL:622333444', 'END:VCARD'].join(String.fromCharCode(13, 10));
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([vcf], 'c.vcf', { type: 'text/vcard' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar 2 jefes de obra' }));
+    await waitFor(() => expect(guardado.llamadas.find((l) => l.coleccion === 'anadirJefes')).toMatchObject({ id: 'o1', datos: { ids: ['importado-0', 'importado-1'] } }));
+  });
+
+  it('añade una constructora con «Ver todas» y quita una empresa junto con sus jefes en la obra', async () => {
+    preparar();
+    estadoComercial.constructoras = [CONSTRUCTORA, { ...CONSTRUCTORA, id: 'c2', nombre: 'PRUEBA MONGAR', ubicacion: undefined }];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Añadir constructora' }));
+    fireEvent.click(screen.getByRole('button', { name: '▾ Ver todas (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA MONGAR/ }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toEqual({ constructoraIds: ['c1', 'c2'] });
+
+    const instaladora = screen.getByRole('group', { name: 'Instaladora PRUEBA Instaladora Uno' });
+    fireEvent.click(within(instaladora).getByRole('button', { name: 'Quitar' }));
+    fireEvent.click(within(instaladora).getByRole('button', { name: 'Sí, quitar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(2));
+    expect(guardado.llamadas[1].datos).toEqual({ instaladoraIds: [], jefeObraIds: ['k1'] });
+  });
+
+  it('una obra puede quedarse sin constructora o sin instaladora', () => {
+    estadoComercial.obras = [{ ...OBRA, constructoraIds: [], jefeObraIds: [] }];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    expect(screen.getByRole('region', { name: 'Constructoras de la obra' })).toHaveTextContent('Sin constructora asignada');
+    expect(screen.getByRole('region', { name: 'Instaladoras de la obra' })).toHaveTextContent('PRUEBA Instaladora Uno');
+  });
+
+  it('se puede eliminar la obra, con confirmación', async () => {
+    preparar();
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar obra' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('las empresas y los jefes de obra no se borran');
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }));
+    await waitFor(() => expect(guardado.llamadas).toEqual([{ coleccion: 'eliminarObra', id: 'o1', datos: {} }]));
+  });
+});
+
+describe('fichas de empresa (rediseño)', () => {
+  it('constructora: jefes agrupados por la obra que llevan, y los que no tienen obra aparte', () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.obras = [
+      { ...OBRA, jefeObraIds: ['k1', 'k2'] },
+      { ...OBRA, id: 'o2', nombre: 'PRUEBA Biblioteca', jefeObraIds: ['k1'] },
+    ];
+    estadoComercial.contactos = [JEFE, { ...JEFE, id: 'k2', nombre: 'PRUEBA Pedro', empresaTipo: 'instaladora', empresaId: 'aselec-1' }, { ...JEFE, id: 'k3', nombre: 'PRUEBA Libre' }];
+    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
+    const jefes = screen.getByRole('region', { name: 'Jefes de obra' });
+    const hospital = within(jefes).getByRole('group', { name: 'Jefes de la obra PRUEBA Hospital' });
+    expect(hospital).toHaveTextContent('PRUEBA Juan Jefe');
+    // Pedro es de la instaladora: no sale entre los jefes de la constructora.
+    expect(hospital).not.toHaveTextContent('PRUEBA Pedro');
+    expect(within(jefes).getByRole('group', { name: 'Jefes de la obra PRUEBA Biblioteca' })).toHaveTextContent('PRUEBA Juan Jefe');
+    expect(within(jefes).getByRole('group', { name: 'Sin obra asignada' })).toHaveTextContent('PRUEBA Libre');
+    // Las obras son tarjetas que enlazan a su ficha.
+    expect(within(screen.getByRole('region', { name: 'Obras' })).getByRole('link', { name: 'Obra PRUEBA Hospital' })).toHaveAttribute('href', '/obras/o1');
+    expect(screen.queryByRole('navigation', { name: 'De un vistazo' })).not.toBeInTheDocument();
+  });
+
+  it('instaladora nueva: primero se puede buscar en el listado', () => {
+    enRuta('/instaladoras/nueva', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
+    escribir('¿Ya está en el listado? Búscala', 'uno');
+    expect(screen.getByRole('button', { name: /PRUEBA Instaladora Uno/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre de la instaladora/)).toBeInTheDocument();
+  });
+});
+
+describe('mapa (rediseño)', () => {
+  it('muestra instaladoras, constructoras y obras verificadas, combinables', () => {
+    estadoComercial.constructoras = [CONSTRUCTORA, { ...CONSTRUCTORA, id: 'c-sin', ubicacion: undefined }];
+    estadoComercial.obras = [
+      { ...OBRA, cp: '46001', ubicacion: { lat: 39.47, lng: -0.37, origen: 'prueba' } },
+      { ...OBRA, id: 'o-sin' },
+    ];
+    enRuta('/mapa', '/mapa', <MapaPage />);
+    const marcadores = () => within(screen.getByRole('list', { name: 'Marcadores' })).queryAllByRole('listitem').map((m) => `${m.dataset.tipo}:${m.textContent}`);
+    expect(marcadores()).toEqual(['instaladora:aselec-1', 'constructora:c1', 'obra:o1']);
+    expect(screen.getByText(/1 instaladoras · 1 constructoras · 1 obras en el mapa/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Instaladoras$/ }));
+    expect(marcadores()).toEqual(['constructora:c1', 'obra:o1']);
+    fireEvent.click(screen.getByRole('button', { name: /^Constructoras$/ }));
+    expect(marcadores()).toEqual(['obra:o1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Castellón' }));
+    expect(marcadores()).toEqual([]);
+  });
+
+  it('«+ Nuevo» ofrece dar de alta instaladora, constructora u obra', () => {
+    enRuta('/mapa', '/mapa', <MapaPage />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo' }));
+    const menu = screen.getByRole('menu', { name: 'Dar de alta' });
+    expect(within(menu).getAllByRole('menuitem').map((a) => a.getAttribute('href'))).toEqual(['/instaladoras/nueva', '/constructoras/nueva', '/obras/nueva']);
   });
 });

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
-import { ESTADOS_OBRA, type Oportunidad } from '../comercial/tipos';
+import type { Oportunidad } from '../comercial/tipos';
 import { buscarEmpresas } from '../mapa/busqueda';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 
@@ -79,11 +79,11 @@ function ListaOportunidades() {
   );
 }
 
-function ListaObras() {
+export function ListaObras() {
   const { obras, constructoras, cargando, error } = useComercial();
   const { empresas } = useEmpresas();
   const [consulta, setConsulta] = useState('');
-  const [estado, setEstado] = useState('');
+  const [provincia, setProvincia] = useState('');
   // Empresa elegida: "c:<id>" constructora, "i:<id>" instaladora.
   const [empresa, setEmpresa] = useState<string[]>([]);
   const opciones = useMemo(
@@ -95,13 +95,13 @@ function ListaObras() {
   );
   const elegida = empresa[0];
   const lista = useMemo(() => {
-    let base = estado ? obras.filter((o) => o.estado === estado) : obras;
+    let base = provincia ? obras.filter((o) => o.provincia === provincia) : obras;
     if (elegida) {
       const id = elegida.slice(2);
       base = base.filter((o) => (elegida.startsWith('c:') ? o.constructoraIds : o.instaladoraIds).includes(id));
     }
     return buscarEmpresas(base, consulta);
-  }, [obras, estado, consulta, elegida]);
+  }, [obras, provincia, consulta, elegida]);
   const nombreInstaladora = (id: string) => empresas.find((e) => e.id === id)?.nombre ?? id;
 
   return (
@@ -121,11 +121,10 @@ function ListaObras() {
             </p>
           )}
           <input className="campo-busqueda espacio-arriba" type="search" placeholder="Buscar obra o municipio" aria-label="Buscar obra o municipio" value={consulta} onChange={(e) => setConsulta(e.target.value)} />
-          <select className="campo-busqueda espacio-arriba" aria-label="Estado de la obra" value={estado} onChange={(e) => setEstado(e.target.value)}>
-            <option value="">Todos los estados</option>
-            {ESTADOS_OBRA.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
+          <select className="campo-busqueda espacio-arriba" aria-label="Provincia de la obra" value={provincia} onChange={(e) => setProvincia(e.target.value)}>
+            <option value="">Las dos provincias</option>
+            <option value="Valencia">Valencia</option>
+            <option value="Castellón">Castellón</option>
           </select>
         </>
       )}
@@ -136,7 +135,7 @@ function ListaObras() {
             <Link to={`/obras/${o.id}`}>
               <span className="lista-nombre">{o.nombre}</span>
               <span className="lista-detalle">
-                <span className="estado">{o.estado}</span>
+                {o.provincia && <span className="estado">{o.provincia}</span>}
                 {o.municipio && <span>{o.municipio}</span>}
                 {o.constructoraIds.map((cid) => (
                   <span key={cid} className="etiqueta-info">{constructoras.find((c) => c.id === cid)?.nombre ?? cid}</span>

@@ -12,13 +12,22 @@ import type { EmpresaMapa } from '../mapa/tipos';
 import { provinciaDe, type Provincia } from '../mapa/provincia';
 
 const MAX_RESULTADOS = 8;
-type Capa = 'instaladoras' | 'constructoras' | 'ambas';
+type Capa = 'instaladoras' | 'constructoras' | 'obras';
+const CAPAS: Array<[Capa, string]> = [
+  ['instaladoras', 'Instaladoras'],
+  ['constructoras', 'Constructoras'],
+  ['obras', 'Obras'],
+];
+const PARAM: Record<Capa, string> = { instaladoras: 'empresa', constructoras: 'constructora', obras: 'obra' };
+
 export default function MapaPage() {
   const { empresas, cargando, error } = useEmpresas();
   const comercial = useComercialOpcional();
-  const [capa, setCapa] = useState<Capa>('ambas');
+  // Capas visibles: se pueden combinar.
+  const [capas, setCapas] = useState<Capa[]>(['instaladoras', 'constructoras', 'obras']);
   const [provincia, setProvincia] = useState<Provincia>('todas');
-  // Solo empresas con coordenadas verificadas van al mapa.
+  const [menuNuevo, setMenuNuevo] = useState(false);
+  // Solo lo que tiene coordenadas verificadas va al mapa.
   const instaladorasMapa = useMemo(() => empresas.filter(tieneUbicacion), [empresas]);
   const constructorasMapa = useMemo<EmpresaMapa[]>(
     () =>
@@ -34,28 +43,42 @@ export default function MapaPage() {
           telefono: c.telefono,
           email: c.email,
           web: c.web,
-          fuente: c.fuente,
           lat: c.ubicacion!.lat,
           lng: c.ubicacion!.lng,
           tipo: 'constructora' as const,
         })),
     [comercial?.constructoras],
   );
-  const enProvincia = useMemo(
-    () => (lista: EmpresaMapa[]) => (provincia === 'todas' ? lista : lista.filter((e) => provinciaDe(e) === provincia)),
-    [provincia],
-  );
-  const instaladorasVisibles = useMemo(() => enProvincia(instaladorasMapa), [enProvincia, instaladorasMapa]);
-  const constructorasVisibles = useMemo(() => enProvincia(constructorasMapa), [enProvincia, constructorasMapa]);
-  const empresasMapa = useMemo(
+  const obrasMapa = useMemo<EmpresaMapa[]>(
     () =>
-      capa === 'instaladoras'
-        ? instaladorasVisibles
-        : capa === 'constructoras'
-          ? constructorasVisibles
-          : [...instaladorasVisibles, ...constructorasVisibles],
-    [capa, instaladorasVisibles, constructorasVisibles],
+      (comercial?.obras ?? [])
+        .filter((o) => o.ubicacion)
+        .map((o) => ({
+          id: o.id,
+          nombre: o.nombre,
+          direccion: o.direccion,
+          cp: o.cp,
+          municipio: o.municipio,
+          provincia: o.provincia,
+          lat: o.ubicacion!.lat,
+          lng: o.ubicacion!.lng,
+          tipo: 'obra' as const,
+        })),
+    [comercial?.obras],
   );
+  const listas: Record<Capa, EmpresaMapa[]> = { instaladoras: instaladorasMapa, constructoras: constructorasMapa, obras: obrasMapa };
+  const enProvincia = (lista: EmpresaMapa[]) => (provincia === 'todas' ? lista : lista.filter((e) => provinciaDe(e) === provincia));
+  const visibles: Record<Capa, EmpresaMapa[]> = {
+    instaladoras: enProvincia(instaladorasMapa),
+    constructoras: enProvincia(constructorasMapa),
+    obras: enProvincia(obrasMapa),
+  };
+  const empresasMapa = useMemo(
+    () => capas.flatMap((c) => visibles[c]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [capas, provincia, instaladorasMapa, constructorasMapa, obrasMapa],
+  );
+  const alternarCapa = (c: Capa) => setCapas((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c]));
   const sinUbicacion = empresas.length - instaladorasMapa.length;
   const control = useRef<MapaControl>(null);
   const [params, setParams] = useSearchParams();
@@ -74,18 +97,18 @@ export default function MapaPage() {
     control.current?.irAEmpresa(e);
   };
 
-  // Llegada desde una ficha: /mapa?empresa=<id> o /mapa?constructora=<id>
-  const idParam = params.get('empresa') ?? params.get('constructora');
-  const esConstructora = params.has('constructora');
+  // Llegada desde una ficha: /mapa?empresa=<id>, ?constructora=<id> u ?obra=<id>
+  const capaParam = (Object.keys(PARAM) as Capa[]).find((c) => params.has(PARAM[c]));
+  const idParam = capaParam ? params.get(PARAM[capaParam]) : null;
   useEffect(() => {
-    if (!idParam) return;
-    const lista = esConstructora ? constructorasMapa : instaladorasMapa;
+    if (!idParam || !capaParam) return;
+    const lista = listas[capaParam];
     if (lista.length === 0) return;
     const e = lista.find((x) => x.id === idParam);
     if (e) {
-      // Si el filtro la ocultaba, se muestra su capa.
-      if (capa !== 'ambas' && capa !== (esConstructora ? 'constructoras' : 'instaladoras')) {
-        setCapa('ambas');
+      // Si los filtros la ocultaban, se muestran su capa y su provincia.
+      if (!capas.includes(capaParam)) {
+        setCapas((xs) => [...xs, capaParam]);
         return;
       }
       if (provincia !== 'todas' && provinciaDe(e) !== provincia) {
@@ -96,13 +119,14 @@ export default function MapaPage() {
       control.current?.irAEmpresa(e);
     }
     setParams({}, { replace: true });
-  }, [idParam, esConstructora, constructorasMapa, instaladorasMapa, capa, provincia, setParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idParam, capaParam, instaladorasMapa, constructorasMapa, obrasMapa, capas, provincia, setParams]);
 
   const elegirProvincia = (p: Provincia) => {
     setProvincia(p);
     setSeleccionada(null);
     if (p === 'todas') control.current?.verAmbitoCompleto();
-    else control.current?.encuadrar(enProvinciaFija(p, [...instaladorasMapa, ...constructorasMapa]));
+    else control.current?.encuadrar(enProvinciaFija(p, [...instaladorasMapa, ...constructorasMapa, ...obrasMapa]));
   };
 
   const miUbicacion = async () => {
@@ -129,8 +153,8 @@ export default function MapaPage() {
       <div className="mapa-buscador">
         <input
           type="search"
-          placeholder="Buscar empresa o municipio"
-          aria-label="Buscar empresa o municipio"
+          placeholder="Buscar empresa, obra o municipio"
+          aria-label="Buscar empresa, obra o municipio"
           value={consulta}
           onChange={(e) => setConsulta(e.target.value)}
           enterKeyHint="search"
@@ -142,7 +166,7 @@ export default function MapaPage() {
               <li key={e.id}>
                 <button type="button" onClick={() => elegir(e)}>
                   <strong>{e.nombre}</strong>
-                  {e.municipio && <span>{e.municipio}</span>}
+                  <span>{[e.tipo === 'obra' ? 'Obra' : e.tipo === 'constructora' ? 'Constructora' : 'Instaladora', e.municipio].filter(Boolean).join(' · ')}</span>
                 </button>
               </li>
             ))}
@@ -162,7 +186,7 @@ export default function MapaPage() {
           <span className="error">{error}</span>
         ) : (
           <>
-            {instaladorasVisibles.length} instaladoras · {constructorasVisibles.length} constructoras en el mapa
+            {visibles.instaladoras.length} instaladoras · {visibles.constructoras.length} constructoras · {visibles.obras.length} obras en el mapa
             {provincia !== 'todas' && ` (${provincia})`}
             {sinUbicacion > 0 && (
               <>
@@ -174,17 +198,10 @@ export default function MapaPage() {
         )}
       </p>
 
-      <div className="filtros filtros-mapa" role="group" aria-label="Qué empresas mostrar">
-        {(
-          [
-            ['instaladoras', 'Instaladoras'],
-            ['constructoras', 'Constructoras'],
-            ['ambas', 'Ambas'],
-          ] as const
-        ).map(([valor, texto]) => (
-          <button key={valor} type="button" className={`filtro ${capa === valor ? 'filtro-activo' : ''}`} aria-pressed={capa === valor} onClick={() => setCapa(valor)}>
-            {valor === 'instaladoras' && <span className="leyenda leyenda-instaladora" aria-hidden="true" />}
-            {valor === 'constructoras' && <span className="leyenda leyenda-constructora" aria-hidden="true" />}
+      <div className="filtros filtros-mapa" role="group" aria-label="Qué mostrar">
+        {CAPAS.map(([valor, texto]) => (
+          <button key={valor} type="button" className={`filtro ${capas.includes(valor) ? 'filtro-activo' : ''}`} aria-pressed={capas.includes(valor)} onClick={() => alternarCapa(valor)}>
+            <span className={`leyenda leyenda-${valor}`} aria-hidden="true" />
             {texto}
           </button>
         ))}
@@ -219,6 +236,19 @@ export default function MapaPage() {
           </Link>
           <button type="button" className="boton-mapa boton-mapa-principal" onClick={miUbicacion} disabled={buscandoGps}>
             {buscandoGps ? 'Buscando…' : '📍 Mi ubicación'}
+          </button>
+        </div>
+
+        <div className="mapa-nuevo">
+          {menuNuevo && (
+            <div className="mapa-nuevo-menu" role="menu" aria-label="Dar de alta">
+              <Link role="menuitem" to="/instaladoras/nueva">⚡ Instaladora</Link>
+              <Link role="menuitem" to="/constructoras/nueva">🏢 Constructora</Link>
+              <Link role="menuitem" to="/obras/nueva">🏗️ Obra</Link>
+            </div>
+          )}
+          <button type="button" className="boton-nuevo" aria-expanded={menuNuevo} onClick={() => setMenuNuevo((v) => !v)}>
+            {menuNuevo ? '✕ Cerrar' : '+ Nuevo'}
           </button>
         </div>
 

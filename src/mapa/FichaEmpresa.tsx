@@ -23,6 +23,8 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
   const conUbicacion = tieneUbicacion(empresa);
   const lugar = [empresa.cp, empresa.municipio].filter(Boolean).join(' ');
   const esConstructora = empresa.tipo === 'constructora';
+  const esObra = empresa.tipo === 'obra';
+  const ruta = esObra ? 'obras' : esConstructora ? 'constructoras' : 'instaladoras';
   return (
     <section className="ficha" aria-label={`Ficha de ${empresa.nombre}`}>
       <div className="ficha-cabecera">
@@ -31,7 +33,7 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
           ✕
         </button>
       </div>
-      <p className={`etiqueta-tipo ${esConstructora ? 'tipo-constructora' : 'tipo-instaladora'}`}>{esConstructora ? 'Constructora' : 'Instaladora eléctrica'}</p>
+      <p className={`etiqueta-tipo ${esObra ? 'tipo-obra' : esConstructora ? 'tipo-constructora' : 'tipo-instaladora'}`}>{esObra ? 'Obra' : esConstructora ? 'Constructora' : 'Instaladora eléctrica'}</p>
       {empresa.prueba && <p className="etiqueta-prueba">Empresa ficticia de prueba</p>}
       {empresa.duplicado && (
         <p className="etiqueta-duplicado">
@@ -99,7 +101,7 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
       {!conUbicacion && <p className="nota ficha-nota">Ubicación sin verificar: no aparece en el mapa.</p>}
       <div className="ficha-botones">
         {!empresa.prueba && (
-          <Link className="boton boton-enlace" to={`/${esConstructora ? 'constructoras' : 'instaladoras'}/${encodeURIComponent(empresa.id)}`}>
+          <Link className="boton boton-enlace" to={`/${ruta}/${encodeURIComponent(empresa.id)}`}>
             Abrir ficha completa
           </Link>
         )}

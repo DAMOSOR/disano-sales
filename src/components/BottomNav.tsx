@@ -3,10 +3,9 @@ import { NavLink, useLocation } from 'react-router-dom';
 export const SECCIONES = [
   { ruta: '/mapa', etiqueta: 'Mapa', icono: '🗺️', tambien: [] },
   { ruta: '/empresas', etiqueta: 'Instaladoras', icono: '⚡', tambien: ['/instaladoras'] },
-  { ruta: '/constructoras', etiqueta: 'Constructoras', icono: '🏗️', tambien: [] },
-  { ruta: '/licitaciones', etiqueta: 'Licitaciones', icono: '📄', tambien: [] },
-  // Obras y oportunidades se gestionan dentro de Seguimiento.
-  { ruta: '/seguimiento', etiqueta: 'Seguimiento', icono: '📝', tambien: ['/obras', '/oportunidades'] },
+  { ruta: '/constructoras', etiqueta: 'Constructoras', icono: '🏢', tambien: [] },
+  // Licitaciones (fase 5) y Seguimiento (oportunidades) siguen accesibles por su dirección, pero no en la barra.
+  { ruta: '/obras', etiqueta: 'Obras', icono: '🏗️', tambien: ['/obras/'] },
 ] as const;
 
 export function BottomNav() {

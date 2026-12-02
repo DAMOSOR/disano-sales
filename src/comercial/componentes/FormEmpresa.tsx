@@ -14,18 +14,24 @@ export interface DatosEmpresa {
 }
 
 interface Props {
-  tipo: 'constructora' | 'instaladora';
+  tipo: 'constructora' | 'instaladora' | 'obra';
   inicial?: Partial<DatosEmpresa>;
   onGuardar: (d: DatosEmpresa) => Promise<void>;
   onCancelar?: () => void;
 }
 
-/** Alta/edición mínima: nombre, dirección en una línea, verificación y «datos comprobados». */
+/**
+ * Alta/edición mínima de empresa u obra: nombre, dirección en una línea, provincia y verificación.
+ * Empresas: además «datos comprobados». Obras: la provincia se elige (o sale del C.P.).
+ */
 export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [linea, setLinea] = useState(unirDireccion(inicial ?? {}));
   const [ubicacion, setUbicacion] = useState<Ubicacion | undefined>(inicial?.ubicacion);
   const [comprobada, setComprobada] = useState(inicial?.comprobada ?? false);
+  const [provinciaSel, setProvinciaSel] = useState<'' | 'Valencia' | 'Castellón'>(inicial?.provincia ?? '');
+  const esObra = tipo === 'obra';
+  const genero = esObra ? 'la obra' : `la ${tipo}`;
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
   const [verificando, setVerificando] = useState(false);
@@ -56,7 +62,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
 
   const guardar = async () => {
     if (!nombre.trim()) {
-      setError('Escribe el nombre de la empresa.');
+      setError(`Escribe el nombre de ${genero}.`);
       return;
     }
     const p = separarDireccion(linea);
@@ -64,10 +70,19 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
       setError('El código postal no es de Valencia (46…) ni de Castellón (12…).');
       return;
     }
+    if (p.provincia && provinciaSel && p.provincia !== provinciaSel) {
+      setError(`El código postal es de ${p.provincia}, pero has elegido ${provinciaSel}.`);
+      return;
+    }
+    const provincia = p.provincia ?? (provinciaSel || undefined);
+    if (esObra && !provincia) {
+      setError('Elige la provincia de la obra.');
+      return;
+    }
     setError('');
     setGuardando(true);
     try {
-      await onGuardar({ nombre, ...p, ubicacion, comprobada });
+      await onGuardar({ nombre, ...p, provincia, ubicacion, comprobada });
     } catch {
       setError('No se ha podido guardar. Comprueba la conexión.');
     } finally {
@@ -78,7 +93,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
   return (
     <form
       className="formulario-bloque"
-      aria-label={`Datos de la ${tipo}`}
+      aria-label={`Datos de ${genero}`}
       onSubmit={(e) => {
         e.preventDefault();
         void guardar();
@@ -86,7 +101,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
     >
       <div className="campo">
         <label htmlFor="empresa-nombre">
-          Nombre de la {tipo} <span className="obligatorio">*</span>
+          Nombre de {genero} <span className="obligatorio">*</span>
         </label>
         <input id="empresa-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="organization" />
       </div>
@@ -101,6 +116,16 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
         />
         <small className="ayuda">Calle y número, código postal y municipio.</small>
       </div>
+      <div className="campo">
+        <label htmlFor="empresa-provincia">
+          Provincia{esObra && <span className="obligatorio"> *</span>}
+        </label>
+        <select id="empresa-provincia" value={provinciaSel} onChange={(e) => setProvinciaSel(e.target.value as typeof provinciaSel)}>
+          <option value="">{esObra ? 'Elige…' : 'Según el código postal'}</option>
+          <option value="Valencia">Valencia</option>
+          <option value="Castellón">Castellón</option>
+        </select>
+      </div>
       <div className="bloque-ubicacion">
         <p className="nota">
           En el mapa: <strong>{ubicacion ? 'sí (dirección verificada)' : 'no (sin verificar)'}</strong>
@@ -114,9 +139,11 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
           </p>
         )}
       </div>
-      <label className="casilla">
-        <input type="checkbox" checked={comprobada} onChange={(e) => setComprobada(e.target.checked)} /> Datos comprobados
-      </label>
+      {!esObra && (
+        <label className="casilla">
+          <input type="checkbox" checked={comprobada} onChange={(e) => setComprobada(e.target.checked)} /> Datos comprobados
+        </label>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="botones-fila">
         <button type="submit" className="boton" disabled={guardando}>
