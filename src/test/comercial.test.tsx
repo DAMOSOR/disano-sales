@@ -81,6 +81,15 @@ vi.mock('../mapa/MapaLeaflet', () => ({
   ),
 }));
 
+// El selector de punto usa Leaflet: en las pruebas se sustituye por un botón que «toca» unas coordenadas.
+vi.mock('../comercial/componentes/MapaSelector', () => ({
+  default: ({ onElegir }: { onElegir: (u: { lat: number; lng: number; origen: string }) => void }) => (
+    <button type="button" onClick={() => onElegir({ lat: 39.123456, lng: -0.654321, origen: 'Marcada en el mapa' })}>
+      Tocar punto de prueba
+    </button>
+  ),
+}));
+
 import EmpresaFichaPage from '../pages/EmpresaFichaPage';
 import ConstructorasPage from '../pages/ConstructorasPage';
 import ObraPage from '../pages/ObraPage';
@@ -541,5 +550,35 @@ describe('mapa (rediseño)', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Nuevo' }));
     const menu = screen.getByRole('menu', { name: 'Dar de alta' });
     expect(within(menu).getAllByRole('menuitem').map((a) => a.getAttribute('href'))).toEqual(['/instaladoras/nueva', '/constructoras/nueva', '/obras/nueva']);
+  });
+});
+
+describe('ubicación marcada en el mapa', () => {
+  it('una obra sin calle se guarda con el punto marcado en el mapa', async () => {
+    enRuta('/obras/nueva', '/obras/:id', <ObraPage />);
+    escribir(/Nombre de la obra/, 'PRUEBA Planta solar');
+    fireEvent.change(screen.getByLabelText(/Provincia/), { target: { value: 'Valencia' } });
+    fireEvent.click(screen.getByRole('button', { name: /Marcar en el mapa/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tocar punto de prueba' }));
+    expect(screen.getByText('sí (punto marcado: 39.123456, -0.654321)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({
+      nombre: 'PRUEBA Planta solar',
+      provincia: 'Valencia',
+      ubicacion: { lat: 39.123456, lng: -0.654321, origen: 'Marcada en el mapa' },
+    });
+  });
+
+  it('mover el punto de una obra se guarda aunque la dirección no cambie', async () => {
+    estadoComercial.obras = [{ ...OBRA, provincia: 'Valencia', ubicacion: { lat: 39.5, lng: -0.5, origen: 'Marcada en el mapa' } }];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    expect(screen.getByText('📍 Punto marcado en el mapa: 39.500000, -0.500000')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Cambiar punto en el mapa/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tocar punto de prueba' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toMatchObject({ ubicacion: { lat: 39.123456, lng: -0.654321 } });
   });
 });

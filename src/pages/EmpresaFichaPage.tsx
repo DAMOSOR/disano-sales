@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
 import { eliminarEmpresa, guardarConstructora, guardarInstaladora, planEliminacion } from '../comercial/repositorio';
-import { unirDireccion } from '../comercial/direccion';
+import { cambiaUbicacion, unirDireccion } from '../comercial/direccion';
 import { FormEmpresa, type DatosEmpresa } from '../comercial/componentes/FormEmpresa';
 import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
@@ -76,7 +76,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const guardar = async (d: DatosEmpresa) => {
     const autor = usuario?.email ?? undefined;
     const antes = vista ? unirDireccion(vista) : '';
-    const cambiaDireccion = esNueva || unirDireccion(d) !== antes || Boolean(d.ubicacion) !== Boolean(vista?.ubicacion);
+    const cambiaDireccion = esNueva || unirDireccion(d) !== antes || cambiaUbicacion(d.ubicacion, vista?.ubicacion);
     // Solo se envía lo que cambia: lo que no aparece en el formulario se conserva.
     const direccion = cambiaDireccion
       ? { direccion: d.direccion, cp: d.cp, municipio: d.municipio, provincia: d.provincia, ubicacion: d.ubicacion }
@@ -94,7 +94,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
         {
           nombre: d.nombre,
           ...direccion,
-          ...(cambiaDireccion ? { geoEstado: d.ubicacion ? 'VERIFICADA' : 'PENDIENTE', geoDetalle: d.ubicacion ? 'Verificada en la app (portal exacto)' : 'Sin verificar' } : {}),
+          ...(cambiaDireccion ? { geoEstado: d.ubicacion ? 'VERIFICADA' : 'PENDIENTE', geoDetalle: d.ubicacion ? d.ubicacion.origen : 'Sin verificar' } : {}),
           estadoVerificacion: d.comprobada ? 'VERIFICADA' : undefined,
         },
         autor,

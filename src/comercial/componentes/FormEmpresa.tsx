@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { separarDireccion, unirDireccion } from '../direccion';
 import { verificarDireccion } from '../verificarDireccion';
 import type { Ubicacion } from '../tipos';
+
+// El mapa (Leaflet) solo se descarga si se abre el selector.
+const MapaSelector = lazy(() => import('./MapaSelector'));
+const marcadaEnMapa = (u?: Ubicacion) => Boolean(u?.origen.startsWith('Marcada'));
 
 export interface DatosEmpresa {
   nombre: string;
@@ -29,6 +33,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
   const [linea, setLinea] = useState(unirDireccion(inicial ?? {}));
   const [ubicacion, setUbicacion] = useState<Ubicacion | undefined>(inicial?.ubicacion);
   const [comprobada, setComprobada] = useState(inicial?.comprobada ?? false);
+  const [eligiendoPunto, setEligiendoPunto] = useState(false);
   const [provinciaSel, setProvinciaSel] = useState<'' | 'Valencia' | 'Castellón'>(inicial?.provincia ?? '');
   const esObra = tipo === 'obra';
   const genero = esObra ? 'la obra' : `la ${tipo}`;
@@ -39,7 +44,8 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
 
   const cambiarLinea = (v: string) => {
     setLinea(v);
-    if (ubicacion) {
+    // Un punto marcado a mano en el mapa no depende del texto de la dirección.
+    if (ubicacion && !marcadaEnMapa(ubicacion)) {
       setUbicacion(undefined);
       setAviso('Has cambiado la dirección: vuelve a verificarla para que salga en el mapa.');
     }
@@ -128,11 +134,42 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
       </div>
       <div className="bloque-ubicacion">
         <p className="nota">
-          En el mapa: <strong>{ubicacion ? 'sí (dirección verificada)' : 'no (sin verificar)'}</strong>
+          En el mapa:{' '}
+          <strong>
+            {!ubicacion
+              ? 'no (sin verificar)'
+              : marcadaEnMapa(ubicacion)
+                ? `sí (punto marcado: ${ubicacion.lat.toFixed(6)}, ${ubicacion.lng.toFixed(6)})`
+                : 'sí (dirección verificada)'}
+          </strong>
         </p>
-        <button type="button" className="boton-secundario-claro" onClick={() => void verificar()} disabled={verificando || !linea.trim()}>
-          {verificando ? 'Verificando…' : 'Verificar dirección'}
-        </button>
+        <div className="botones-fila">
+          <button type="button" className="boton-secundario-claro" onClick={() => void verificar()} disabled={verificando || !linea.trim()}>
+            {verificando ? 'Verificando…' : 'Verificar dirección'}
+          </button>
+          <button type="button" className="boton-secundario-claro" onClick={() => setEligiendoPunto(true)}>
+            🗺️ {ubicacion ? 'Cambiar punto en el mapa' : 'Marcar en el mapa'}
+          </button>
+          {marcadaEnMapa(ubicacion) && (
+            <button type="button" className="enlace-boton" onClick={() => setUbicacion(undefined)}>
+              Quitar punto
+            </button>
+          )}
+        </div>
+        <small className="ayuda">Si la obra no tiene calle ni número, márcala en el mapa.</small>
+        {eligiendoPunto && (
+          <Suspense fallback={<p className="nota">Cargando mapa…</p>}>
+            <MapaSelector
+              inicial={ubicacion}
+              onCancelar={() => setEligiendoPunto(false)}
+              onElegir={(u) => {
+                setUbicacion(u);
+                setEligiendoPunto(false);
+                setAviso(`✔ Punto guardado en el formulario: ${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}. Pulsa «Guardar».`);
+              }}
+            />
+          </Suspense>
+        )}
         {aviso && (
           <p className="ayuda" role="status">
             {aviso}

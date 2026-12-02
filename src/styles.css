@@ -596,3 +596,8 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .grupo-jefes-titulo { display: block; min-height: 32px; font-weight: 700; color: var(--obra); text-decoration: none; }
 .grupo-sin-obra { background: #f6f6f6; border-color: #ddd; border-left-color: #999; }
 .grupo-sin-obra .grupo-jefes-titulo { color: var(--gris); }
+
+/* Selector de punto en el mapa (obras sin calle) */
+.mapa-selector { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mapa-selector-mapa { height: 360px; width: 100%; border: 1px solid #ccc; border-radius: 8px; }
+.mapa-selector-mapa .leaflet-container { cursor: crosshair; }

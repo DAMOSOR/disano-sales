@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
 import { anadirJefesObra, eliminarObra, guardarObra, quitarJefesObra } from '../comercial/repositorio';
-import { unirDireccion } from '../comercial/direccion';
+import { cambiaUbicacion, unirDireccion } from '../comercial/direccion';
 import type { Obra } from '../comercial/tipos';
 import { FormEmpresa, type DatosEmpresa } from '../comercial/componentes/FormEmpresa';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
@@ -61,7 +61,7 @@ export default function ObraPage() {
     }
     const a = actual!;
     const cambiaDireccion =
-      unirDireccion(d) !== unirDireccion(a) || Boolean(d.ubicacion) !== Boolean(a.ubicacion) || d.provincia !== a.provincia;
+      unirDireccion(d) !== unirDireccion(a) || cambiaUbicacion(d.ubicacion, a.ubicacion) || d.provincia !== a.provincia;
     // Solo se envía lo que cambia: el resto de datos de la obra se conserva.
     await guardarObra(id, { nombre: d.nombre, ...(cambiaDireccion ? direccion : {}) }, autor);
     setEditando(false);
@@ -160,6 +160,11 @@ export default function ObraPage() {
         <span className={`estado ${o.ubicacion ? 'estado-ok' : ''}`}>{o.ubicacion ? 'En el mapa' : 'Sin ubicación'}</span>
       </p>
       {unirDireccion(o) && <p className="direccion-linea">{unirDireccion(o)}</p>}
+      {o.ubicacion?.origen.startsWith('Marcada') && (
+        <p className="nota">
+          📍 Punto marcado en el mapa: {o.ubicacion.lat.toFixed(6)}, {o.ubicacion.lng.toFixed(6)}
+        </p>
+      )}
       <div className="ficha-botones">
         {o.ubicacion && (
           <a className="boton boton-enlace" href={enlaceComoLlegar(o.ubicacion.lat, o.ubicacion.lng)} target="_blank" rel="noopener noreferrer">

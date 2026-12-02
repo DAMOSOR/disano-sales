@@ -14,6 +14,11 @@ export function provinciaDeCp(cp: string | undefined): DireccionPartes['provinci
   return undefined;
 }
 
+/** ¿Son distintas dos ubicaciones (o una existe y la otra no)? */
+export function cambiaUbicacion(a?: { lat: number; lng: number }, b?: { lat: number; lng: number }): boolean {
+  return a?.lat !== b?.lat || a?.lng !== b?.lng;
+}
+
 /** Separa calle, C.P. y municipio. Si no hay C.P., todo queda como dirección. */
 export function separarDireccion(linea: string): DireccionPartes {
   const t = linea.replace(/\s+/g, ' ').trim();
