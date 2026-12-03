@@ -578,18 +578,30 @@ describe('mapa (rediseño)', () => {
     enRuta('/mapa', '/mapa', <MapaPage />);
     const marcadores = () => within(screen.getByRole('list', { name: 'Marcadores' })).queryAllByRole('listitem').map((m) => `${m.dataset.tipo}:${m.textContent}`);
     expect(marcadores()).toEqual(['instaladora:aselec-1', 'constructora:c1', 'obra:o1']);
-    expect(screen.getByText(/1 instaladoras · 1 constructoras · 1 obras en el mapa/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Instaladoras$/ }));
+    expect(screen.getByText('3 en el mapa')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+    const hoja = screen.getByRole('dialog', { name: 'Filtros del mapa' });
+    expect(within(hoja).getByText(/1 instaladoras · 1 constructoras · 1 obras en el mapa/)).toBeInTheDocument();
+    // Con el panel abierto no se ven los botones redondos.
+    expect(screen.queryByRole('button', { name: 'Mi ubicación' })).not.toBeInTheDocument();
+    fireEvent.click(within(hoja).getByRole('button', { name: /^Instaladoras$/ }));
     expect(marcadores()).toEqual(['constructora:c1', 'obra:o1']);
-    fireEvent.click(screen.getByRole('button', { name: /^Constructoras$/ }));
+    fireEvent.click(within(hoja).getByRole('button', { name: /^Constructoras$/ }));
     expect(marcadores()).toEqual(['obra:o1']);
-    fireEvent.click(screen.getByRole('button', { name: 'Castellón' }));
+    fireEvent.click(within(hoja).getByRole('button', { name: 'Castellón' }));
     expect(marcadores()).toEqual([]);
+    fireEvent.click(within(hoja).getByRole('button', { name: 'Ver mapa' }));
+    // El botón avisa de que hay filtros puestos y el resumen dice la provincia.
+    expect(screen.getByRole('button', { name: 'Filtros (2 activos)' })).toBeInTheDocument();
+    expect(screen.getByText('0 en el mapa · Castellón')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mi ubicación' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ruta del día/ })).toHaveAttribute('href', '/ruta');
+    expect(screen.getByRole('link', { name: 'Empresas cercanas' })).toHaveAttribute('href', '/empresas?cercanas=1');
   });
 
-  it('«+ Nuevo» ofrece dar de alta instaladora, constructora u obra', () => {
+  it('el botón + ofrece dar de alta instaladora, constructora u obra', () => {
     enRuta('/mapa', '/mapa', <MapaPage />);
-    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dar de alta' }));
     const menu = screen.getByRole('menu', { name: 'Dar de alta' });
     expect(within(menu).getAllByRole('menuitem').map((a) => a.getAttribute('href'))).toEqual(['/instaladoras/nueva', '/constructoras/nueva', '/obras/nueva']);
   });

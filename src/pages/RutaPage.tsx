@@ -7,6 +7,7 @@ import { distanciaKm, formatearDistancia } from '../empresas/distancia';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { enlaceComoLlegar } from '../mapa/busqueda';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
+import { SugerirRuta } from '../ruta/SugerirRuta';
 import { claveParada, enlacesGoogleMaps, kmTotales, ordenarPorCercania, PARADAS_POR_TRAMO, useRuta, type Parada } from '../ruta/ruta';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
@@ -81,6 +82,8 @@ export default function RutaPage() {
           {pendientes > 1 && ` · unos ${formatearDistancia(km)} en línea recta${salida ? ' desde donde estás' : ''}`}
         </p>
       )}
+
+      <SugerirRuta candidatas={candidatas} />
 
       {pendientes > 0 && (
         <div className="botones-fila">

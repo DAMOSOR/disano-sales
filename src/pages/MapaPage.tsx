@@ -28,6 +28,7 @@ export default function MapaPage() {
   const [capas, setCapas] = useState<Capa[]>(['instaladoras', 'constructoras', 'obras']);
   const [provincia, setProvincia] = useState<Provincia>('todas');
   const [menuNuevo, setMenuNuevo] = useState(false);
+  const [verFiltros, setVerFiltros] = useState(false);
   // Solo lo que tiene coordenadas verificadas va al mapa.
   const instaladorasMapa = useMemo(() => empresas.filter(tieneUbicacion), [empresas]);
   const constructorasMapa = useMemo<EmpresaMapa[]>(
@@ -148,80 +149,14 @@ export default function MapaPage() {
   const kmSeleccionada =
     seleccionada && posicion ? distanciaKm(posicion.lat, posicion.lng, seleccionada.lat, seleccionada.lng) : undefined;
 
+  // Filtros distintos de «todo»: se avisa con un número en el botón para no olvidarlos.
+  const filtrosActivos = (capas.length < CAPAS.length ? 1 : 0) + (provincia !== 'todas' ? 1 : 0);
+  const pendientesRuta = paradas.filter((p) => !p.hecha).length;
+  const verBotones = !seleccionada && !verFiltros;
+
   return (
     <section className="mapa-pagina">
       <h1 className="solo-lectores">Mapa</h1>
-
-      <div className="mapa-buscador">
-        <input
-          type="search"
-          placeholder="Buscar empresa, obra o municipio"
-          aria-label="Buscar empresa, obra o municipio"
-          value={consulta}
-          onChange={(e) => setConsulta(e.target.value)}
-          enterKeyHint="search"
-        />
-        {hayConsulta && (
-          <ul className="mapa-resultados" aria-label="Resultados de la búsqueda">
-            {filtradas.length === 0 && <li className="mapa-sin-resultados">Sin resultados en el mapa</li>}
-            {filtradas.slice(0, MAX_RESULTADOS).map((e) => (
-              <li key={e.id}>
-                <button type="button" onClick={() => elegir(e)}>
-                  <strong>{e.nombre}</strong>
-                  <span>{[e.tipo === 'obra' ? 'Obra' : e.tipo === 'constructora' ? 'Constructora' : 'Instaladora', e.municipio].filter(Boolean).join(' · ')}</span>
-                </button>
-              </li>
-            ))}
-            {filtradas.length > MAX_RESULTADOS && (
-              <li className="mapa-sin-resultados">
-                {filtradas.length - MAX_RESULTADOS} más… afina la búsqueda
-              </li>
-            )}
-          </ul>
-        )}
-      </div>
-
-      <p className="mapa-resumen">
-        {cargando ? (
-          'Cargando empresas…'
-        ) : error ? (
-          <span className="error">{error}</span>
-        ) : (
-          <>
-            {visibles.instaladoras.length} instaladoras · {visibles.constructoras.length} constructoras · {visibles.obras.length} obras en el mapa
-            {provincia !== 'todas' && ` (${provincia})`}
-            {sinUbicacion > 0 && (
-              <>
-                {' · '}
-                <Link to="/empresas?filtro=sin-ubicacion">{sinUbicacion} sin ubicación verificada</Link>
-              </>
-            )}
-          </>
-        )}
-      </p>
-
-      <div className="filtros filtros-mapa" role="group" aria-label="Qué mostrar">
-        {CAPAS.map(([valor, texto]) => (
-          <button key={valor} type="button" className={`filtro ${capas.includes(valor) ? 'filtro-activo' : ''}`} aria-pressed={capas.includes(valor)} onClick={() => alternarCapa(valor)}>
-            <span className={`leyenda leyenda-${valor}`} aria-hidden="true" />
-            {texto}
-          </button>
-        ))}
-      </div>
-
-      <div className="filtros filtros-mapa" role="group" aria-label="Provincia">
-        {(
-          [
-            ['todas', 'Las dos provincias'],
-            ['Valencia', 'Valencia'],
-            ['Castellón', 'Castellón'],
-          ] as const
-        ).map(([valor, texto]) => (
-          <button key={valor} type="button" className={`filtro ${provincia === valor ? 'filtro-activo' : ''}`} aria-pressed={provincia === valor} onClick={() => elegirProvincia(valor)}>
-            {texto}
-          </button>
-        ))}
-      </div>
 
       <div className="mapa-contenedor">
         <MapaLeaflet
@@ -232,30 +167,144 @@ export default function MapaPage() {
           controlRef={control}
         />
 
-        <div className="mapa-botones">
-          <Link className="boton-mapa" to="/ruta">
-            🧭 Ruta{paradas.length > 0 && ` (${paradas.filter((p) => !p.hecha).length})`}
-          </Link>
-          <Link className="boton-mapa" to="/empresas?cercanas=1">
-            Cercanas
-          </Link>
-          <button type="button" className="boton-mapa boton-mapa-principal" onClick={miUbicacion} disabled={buscandoGps}>
-            {buscandoGps ? 'Buscando…' : '📍 Mi ubicación'}
-          </button>
+        <div className="mapa-barra">
+          <div className="mapa-barra-fila">
+            <input
+              type="search"
+              className="mapa-buscar"
+              placeholder="Buscar empresa, obra o municipio"
+              aria-label="Buscar empresa, obra o municipio"
+              value={consulta}
+              onChange={(e) => setConsulta(e.target.value)}
+              enterKeyHint="search"
+            />
+            <button
+              type="button"
+              className="boton-redondo"
+              aria-label={filtrosActivos ? `Filtros (${filtrosActivos} ${filtrosActivos === 1 ? 'activo' : 'activos'})` : 'Filtros'}
+              aria-expanded={verFiltros}
+              onClick={() => {
+                setVerFiltros((v) => !v);
+                setMenuNuevo(false);
+              }}
+            >
+              <IconoFiltros />
+              {filtrosActivos > 0 && <span className="insignia insignia-azul">{filtrosActivos}</span>}
+            </button>
+          </div>
+          {hayConsulta ? (
+            <ul className="mapa-resultados" aria-label="Resultados de la búsqueda">
+              {filtradas.length === 0 && <li className="mapa-sin-resultados">Sin resultados en el mapa</li>}
+              {filtradas.slice(0, MAX_RESULTADOS).map((e) => (
+                <li key={e.id}>
+                  <button type="button" onClick={() => elegir(e)}>
+                    <strong>{e.nombre}</strong>
+                    <span>{[e.tipo === 'obra' ? 'Obra' : e.tipo === 'constructora' ? 'Constructora' : 'Instaladora', e.municipio].filter(Boolean).join(' · ')}</span>
+                  </button>
+                </li>
+              ))}
+              {filtradas.length > MAX_RESULTADOS && (
+                <li className="mapa-sin-resultados">
+                  {filtradas.length - MAX_RESULTADOS} más… afina la búsqueda
+                </li>
+              )}
+            </ul>
+          ) : (
+            <p className="mapa-chip">
+              {cargando ? 'Cargando…' : error ? <span className="error">{error}</span> : `${empresasMapa.length} en el mapa${provincia !== 'todas' ? ` · ${provincia}` : ''}`}
+            </p>
+          )}
         </div>
 
-        <div className="mapa-nuevo">
-          {menuNuevo && (
-            <div className="mapa-nuevo-menu" role="menu" aria-label="Dar de alta">
-              <Link role="menuitem" to="/instaladoras/nueva">⚡ Instaladora</Link>
-              <Link role="menuitem" to="/constructoras/nueva">🏢 Constructora</Link>
-              <Link role="menuitem" to="/obras/nueva">🏗️ Obra</Link>
-            </div>
-          )}
-          <button type="button" className="boton-nuevo" aria-expanded={menuNuevo} onClick={() => setMenuNuevo((v) => !v)}>
-            {menuNuevo ? '✕ Cerrar' : '+ Nuevo'}
-          </button>
-        </div>
+        {verBotones && (
+          <div className="mapa-botones">
+            <Link className="accion-mapa" to="/ruta" aria-label={`Ruta del día: ${pendientesRuta} paradas`}>
+              <span className="boton-redondo">
+                🧭{pendientesRuta > 0 && <span className="insignia">{pendientesRuta}</span>}
+              </span>
+              <small>Ruta</small>
+            </Link>
+            <Link className="accion-mapa" to="/empresas?cercanas=1" aria-label="Empresas cercanas">
+              <span className="boton-redondo">🎯</span>
+              <small>Cercanas</small>
+            </Link>
+            <button
+              type="button"
+              className="boton-redondo boton-redondo-grande boton-redondo-principal"
+              aria-label={buscandoGps ? 'Buscando tu ubicación' : 'Mi ubicación'}
+              onClick={miUbicacion}
+              disabled={buscandoGps}
+            >
+              {buscandoGps ? '…' : <IconoGps />}
+            </button>
+          </div>
+        )}
+
+        {verBotones && (
+          <div className="mapa-nuevo">
+            {menuNuevo && (
+              <div className="mapa-nuevo-menu" role="menu" aria-label="Dar de alta">
+                <Link role="menuitem" to="/instaladoras/nueva">⚡ Instaladora</Link>
+                <Link role="menuitem" to="/constructoras/nueva">🏢 Constructora</Link>
+                <Link role="menuitem" to="/obras/nueva">🏗️ Obra</Link>
+              </div>
+            )}
+            <button
+              type="button"
+              className="boton-redondo boton-redondo-grande"
+              aria-label={menuNuevo ? 'Cerrar' : 'Dar de alta'}
+              aria-expanded={menuNuevo}
+              onClick={() => setMenuNuevo((v) => !v)}
+            >
+              {menuNuevo ? '✕' : '+'}
+            </button>
+          </div>
+        )}
+
+        {verFiltros && (
+          <div className="hoja-fondo" onClick={() => setVerFiltros(false)}>
+            <section className="hoja-filtros" role="dialog" aria-label="Filtros del mapa" onClick={(e) => e.stopPropagation()}>
+              <h2>Qué mostrar</h2>
+              <div className="filtros" role="group" aria-label="Qué mostrar">
+                {CAPAS.map(([valor, texto]) => (
+                  <button key={valor} type="button" className={`filtro ${capas.includes(valor) ? 'filtro-activo' : ''}`} aria-pressed={capas.includes(valor)} onClick={() => alternarCapa(valor)}>
+                    <span className={`leyenda leyenda-${valor}`} aria-hidden="true" />
+                    {texto}
+                  </button>
+                ))}
+              </div>
+              <h2>Provincia</h2>
+              <div className="filtros" role="group" aria-label="Provincia">
+                {(
+                  [
+                    ['todas', 'Las dos provincias'],
+                    ['Valencia', 'Valencia'],
+                    ['Castellón', 'Castellón'],
+                  ] as const
+                ).map(([valor, texto]) => (
+                  <button key={valor} type="button" className={`filtro ${provincia === valor ? 'filtro-activo' : ''}`} aria-pressed={provincia === valor} onClick={() => elegirProvincia(valor)}>
+                    {texto}
+                  </button>
+                ))}
+              </div>
+              {!cargando && !error && (
+                <p>
+                  {visibles.instaladoras.length} instaladoras · {visibles.constructoras.length} constructoras · {visibles.obras.length} obras en el mapa
+                  {provincia !== 'todas' && ` (${provincia})`}
+                  {sinUbicacion > 0 && (
+                    <>
+                      {' · '}
+                      <Link to="/empresas?filtro=sin-ubicacion">{sinUbicacion} sin ubicación verificada</Link>
+                    </>
+                  )}
+                </p>
+              )}
+              <button type="button" className="boton" onClick={() => setVerFiltros(false)}>
+                Ver mapa
+              </button>
+            </section>
+          </div>
+        )}
 
         {aviso && (
           <p className="mapa-aviso" role="alert" onClick={() => setAviso('')}>
@@ -271,4 +320,27 @@ export default function MapaPage() {
 
 function enProvinciaFija(p: Exclude<Provincia, 'todas'>, lista: EmpresaMapa[]) {
   return lista.filter((e) => provinciaDe(e) === p);
+}
+
+/** Icono de ajustes (tres deslizadores). */
+function IconoFiltros() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </svg>
+  );
+}
+
+/** Icono de «mi ubicación» (punto de mira). */
+function IconoGps() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      <circle cx="12" cy="12" r="8" />
+    </svg>
+  );
 }

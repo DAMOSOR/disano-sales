@@ -646,3 +646,56 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .boton-dictar { min-height: 40px; padding: 0 14px; font-size: 15px; border: 1px solid var(--azul); border-radius: 20px; background: #fff; color: var(--azul); }
 .boton-dictar.dictando { background: var(--rojo); border-color: var(--rojo); color: #fff; animation: latido 1.2s ease-in-out infinite; }
 @keyframes latido { 50% { opacity: 0.7; } }
+
+/* ---------- Mapa limpio: barra flotante, botones redondos y panel de filtros ---------- */
+.mapa-barra { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 1001; display: flex; flex-direction: column; align-items: stretch; gap: 6px; pointer-events: none; }
+.mapa-barra > * { pointer-events: auto; }
+.mapa-barra-fila { display: flex; gap: 8px; align-items: center; }
+.mapa-buscar { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; padding: 0 18px; background: #fff; border: 1px solid #ccc; border-radius: 24px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+.mapa-barra .mapa-resultados { position: static; max-height: 55vh; }
+.mapa-chip { align-self: flex-start; margin: 0; padding: 3px 10px; font-size: 13px; color: var(--gris); background: rgba(255, 255, 255, 0.92); border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+
+.boton-redondo { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; font-size: 22px; line-height: 1; color: var(--azul); background: #fff; border: 1px solid #ccc; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); text-decoration: none; cursor: pointer; }
+.boton-redondo-grande { width: 56px; height: 56px; font-size: 30px; }
+.boton-redondo-principal { color: #fff; background: var(--azul); border-color: var(--azul); }
+.boton-redondo:disabled { opacity: 0.7; }
+.insignia { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--rojo); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.insignia-azul { background: var(--azul); }
+.accion-mapa { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; }
+.accion-mapa small { padding: 0 6px; font-size: 11px; font-weight: 700; color: var(--texto); background: rgba(255, 255, 255, 0.9); border-radius: 8px; }
+.mapa-botones { align-items: center; gap: 10px; }
+.mapa-aviso { top: 100px; }
+
+.hoja-fondo { position: absolute; inset: 0; z-index: 1002; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0.3); }
+.hoja-filtros { width: 100%; max-height: 85%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.2); }
+.hoja-filtros h2 { margin: 0; font-size: 16px; }
+.hoja-filtros .filtro { min-height: 44px; }
+.hoja-filtros p { margin: 0; font-size: 14px; color: var(--gris); }
+.hoja-filtros p a { color: var(--azul); font-weight: 600; }
+
+/* En el móvil el zoom se hace con dos dedos: fuera los botones +/− */
+@media (pointer: coarse) { .mapa-contenedor .leaflet-control-zoom { display: none; } }
+.mapa-contenedor .leaflet-top.leaflet-left { top: 100px; }
+
+@media (min-width: 768px) {
+  .mapa-barra { right: auto; width: 480px; }
+  .hoja-fondo { align-items: flex-start; background: transparent; }
+  .hoja-filtros { width: 360px; margin: 64px 0 0 8px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25); }
+}
+
+/* ---------- Ruta sugerida ---------- */
+.boton-sugerir { width: 100%; margin: 8px 0; }
+.sugerir { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin: 8px 0; background: #f7f9fc; border: 1px solid #d5e0ec; border-radius: 12px; }
+.sugerir-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sugerir-cabecera h2 { margin: 0; font-size: 18px; }
+.sugerir .filtros { justify-content: flex-start; }
+.sugerir .filtro { min-height: 40px; }
+.sugerir-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sugerir .lista-ruta { margin-top: 0; }
+.motivos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.motivo { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; }
+.motivo-toca { color: #fff; background: var(--rojo); }
+.motivo-pronto { color: #8a1c1c; background: #fdeaea; }
+.motivo-sin-notas { color: #7a4100; background: #ffe8c2; }
+.motivo-vinculada { color: var(--azul); background: var(--azul-claro); }
+.parada-descartar { flex: none; min-width: 40px; min-height: 40px; margin-left: auto; font-size: 18px; color: var(--gris); background: none; border: 0; cursor: pointer; }

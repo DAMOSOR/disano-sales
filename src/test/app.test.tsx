@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { variablesFaltantes } from '../firebase/config';
 import { mensajeErrorAuth } from '../auth/mensajesError';
@@ -57,6 +57,9 @@ describe('navegación móvil', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar empresa, obra o municipio' })).toBeInTheDocument();
     // Ya no hay datos de prueba: el mapa solo cuenta las empresas con ubicación verificada.
     expect(screen.queryByText(/DATOS DE PRUEBA/)).not.toBeInTheDocument();
+    expect(screen.getByText('1 en el mapa')).toBeInTheDocument();
+    // El detalle está en el panel de filtros.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
     expect(screen.getByText(/1 instaladoras · 0 constructoras · 0 obras en el mapa/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '1 sin ubicación verificada' })).toHaveAttribute('href', '/empresas?filtro=sin-ubicacion');
   });

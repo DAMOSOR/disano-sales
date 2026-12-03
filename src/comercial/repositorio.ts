@@ -281,3 +281,20 @@ export async function eliminarContacto(id: string, obraIds: string[]): Promise<v
   lote.delete(doc(b, 'contactos', id));
   await lote.commit();
 }
+
+/**
+ * Fecha (ms) de la última nota de cada obra o empresa, con clave "tipo:id".
+ * Solo lee: se usa para sugerir a quién llevas tiempo sin atender.
+ */
+export async function fechasUltimaNota(): Promise<Map<string, number>> {
+  const snap = await getDocs(collection(base(), COLECCIONES.notas));
+  const fechas = new Map<string, number>();
+  snap.forEach((d) => {
+    const x = d.data();
+    const ms: number | undefined = x.creadaEn?.toMillis?.();
+    if (!x.entidadTipo || !x.entidadId || ms === undefined) return;
+    const clave = `${x.entidadTipo}:${x.entidadId}`;
+    fechas.set(clave, Math.max(fechas.get(clave) ?? 0, ms));
+  });
+  return fechas;
+}

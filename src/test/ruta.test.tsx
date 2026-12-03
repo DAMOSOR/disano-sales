@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { enlacesGoogleMaps, guardarRuta, leerRuta, ordenarPorCercania, type Parada } from '../ruta/ruta';
 import { BotonRuta } from '../ruta/BotonRuta';
 import { BotonDictar, unirDictado } from '../comercial/componentes/BotonDictar';
+import { centroMunicipio, sugerirRuta, type DatosSugerencia, type OpcionesSugerencia } from '../ruta/sugerencia';
 
 // ---------- Datos ficticios solo para pruebas ----------
 vi.mock('../comercial/ComercialContext', () => ({
@@ -17,6 +18,8 @@ vi.mock('../comercial/ComercialContext', () => ({
 vi.mock('../empresas/EmpresasContext', () => ({
   useEmpresas: () => ({ empresas: [{ id: 'i1', nombre: 'PRUEBA Instaladora Cerca', municipio: 'València', lat: 39.47, lng: -0.37 }] }),
 }));
+const notasFalsas = vi.hoisted(() => ({ mapa: new Map<string, number>() }));
+vi.mock('../comercial/repositorio', () => ({ fechasUltimaNota: async () => notasFalsas.mapa }));
 vi.mock('../mapa/geolocalizacion', () => ({ obtenerPosicion: async () => ({ lat: 39.47, lng: -0.376, precision: 10 }) }));
 
 import RutaPage from '../pages/RutaPage';
@@ -142,5 +145,138 @@ describe('dictado por voz', () => {
     } finally {
       delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     }
+  });
+});
+
+describe('ruta sugerida: cálculo', () => {
+  const AHORA = new Date('2026-12-03T10:00:00');
+  const MES = 30 * 24 * 60 * 60 * 1000;
+  const valencia = { lat: 39.47, lng: -0.37 };
+  const base = (extra: Partial<DatosSugerencia> = {}): DatosSugerencia => ({
+    candidatas: [
+      p('obra-a', 39.5, -0.4, { municipio: 'Paterna' }),
+      { ...p('inst-a', 39.505, -0.405), tipo: 'instaladora', municipio: 'Paterna' },
+      { ...p('cons-lejos', 39.98, -0.05), tipo: 'constructora', municipio: 'Castelló' },
+      { ...p('suelta', 39.48, -0.38), tipo: 'instaladora', municipio: 'València' },
+      p('obra-b', 39.55, -0.45, { municipio: 'Bétera' }),
+    ],
+    obras: [
+      { id: 'obra-a', nombre: 'PRUEBA Obra A', constructoraIds: ['cons-lejos'], instaladoraIds: ['inst-a'] },
+      { id: 'obra-b', nombre: 'PRUEBA Obra B', constructoraIds: [], instaladoraIds: [] },
+    ],
+    recordatorios: [],
+    // Todas con una nota reciente salvo que la prueba diga otra cosa.
+    ultimaNota: new Map(['obra:obra-a', 'instaladora:inst-a', 'constructora:cons-lejos', 'instaladora:suelta', 'obra:obra-b'].map((k) => [k, AHORA.getTime()])),
+    ...extra,
+  });
+  const op = (extra: Partial<OpcionesSugerencia> = {}): OpcionesSugerencia => ({
+    salida: valencia,
+    radioKm: 25,
+    paradas: 6,
+    prioridades: { recordatorios: true, sinNotas: true, vinculadas: true },
+    ahora: AHORA,
+    ...extra,
+  });
+  const claves = (xs: Array<{ tipo: string; id: string }>) => xs.map((x) => `${x.tipo}:${x.id}`);
+
+  it('solo dentro del radio, incluidas las empresas sueltas, y ordenadas por cercanía', () => {
+    const r = sugerirRuta(base(), op());
+    expect(claves(r)).toEqual(['instaladora:suelta', 'obra:obra-a', 'instaladora:inst-a', 'obra:obra-b']);
+    expect(claves(sugerirRuta(base(), op({ radioKm: null })))).toContain('constructora:cons-lejos');
+  });
+
+  it('da prioridad a los recordatorios que tocan y a los próximos, con su motivo', () => {
+    const datos = base({
+      recordatorios: [
+        { id: 'r1', entidadTipo: 'obra', entidadId: 'obra-b', mensaje: 'x', fecha: '2026-12-03T09:00' },
+        { id: 'r2', entidadTipo: 'instaladora', entidadId: 'suelta', mensaje: 'x', fecha: '2026-12-04T10:00' },
+        { id: 'r3', entidadTipo: 'obra', entidadId: 'obra-a', mensaje: 'x', fecha: '2026-12-01T09:00', hecho: true },
+      ],
+    });
+    const r = sugerirRuta(datos, op({ paradas: 2 }));
+    expect(claves(r).sort()).toEqual(['instaladora:suelta', 'obra:obra-b']);
+    expect(r.find((x) => x.id === 'obra-b')!.motivos).toEqual([{ tipo: 'toca', texto: 'Recordatorio: ya toca' }]);
+    expect(r.find((x) => x.id === 'suelta')!.motivos[0].texto).toMatch(/^Recordatorio mañana 10:00/);
+  });
+
+  it('una obra trae a sus empresas cercanas (no las lejanas) y dice por qué', () => {
+    const datos = base({ ultimaNota: new Map([['obra:obra-a', AHORA.getTime() - 5 * MES]]) });
+    const r = sugerirRuta(datos, op({ paradas: 2, prioridades: { recordatorios: true, sinNotas: true, vinculadas: true }, radioKm: null }));
+    // obra-a puntúa por «hace 5 meses»; el resto «sin notas todavía» pesa menos que obra-a + vínculo.
+    expect(claves(r).sort()).toEqual(['instaladora:inst-a', 'obra:obra-a']);
+    expect(r.find((x) => x.id === 'obra-a')!.motivos).toContainEqual({ tipo: 'sin-notas', texto: 'Última nota hace 5 meses' });
+    expect(r.find((x) => x.id === 'inst-a')!.motivos).toContainEqual({ tipo: 'vinculada', texto: 'Trabaja en «PRUEBA Obra A»' });
+    expect(claves(r)).not.toContain('constructora:cons-lejos');
+  });
+
+  it('sin notas nunca: lo dice; y se pueden excluir paradas ya descartadas', () => {
+    const r = sugerirRuta(base({ ultimaNota: new Map() }), op({ excluir: new Set(['instaladora:suelta']) }));
+    expect(claves(r)).not.toContain('instaladora:suelta');
+    expect(r[0].motivos).toContainEqual({ tipo: 'sin-notas', texto: 'Sin notas todavía' });
+  });
+
+  it('centro de un municipio a partir de lo que hay en él', () => {
+    expect(centroMunicipio(base().candidatas, 'paterna')).toEqual({ lat: 39.5025, lng: -0.4025 });
+    expect(centroMunicipio(base().candidatas, 'Sueca')).toBeNull();
+  });
+});
+
+describe('ruta sugerida: pantalla', () => {
+  const pantalla = () =>
+    render(
+      <MemoryRouter>
+        <RutaPage />
+      </MemoryRouter>,
+    );
+
+  it('sugiere desde donde estoy, amplía el radio y usa la ruta', async () => {
+    notasFalsas.mapa = new Map([['instaladora:i1', Date.now()]]);
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    // En 25 km solo está la instaladora de València (la obra está en Castelló).
+    let sugeridas = within(panel).getAllByRole('listitem', { name: /^Sugerida/ });
+    expect(sugeridas.map((x) => x.getAttribute('aria-label'))).toEqual(['Sugerida 1: PRUEBA Instaladora Cerca']);
+
+    fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } });
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Volver a sugerir' })));
+    sugeridas = within(panel).getAllByRole('listitem', { name: /^Sugerida/ });
+    expect(sugeridas).toHaveLength(2);
+    expect(within(sugeridas[1]).getByText('Sin notas todavía')).toBeInTheDocument();
+
+    fireEvent.click(within(panel).getByRole('button', { name: '🧭 Usar esta ruta' }));
+    expect(leerRuta().map((x) => x.id)).toEqual(['i1', 'o1']);
+    expect(screen.queryByRole('region', { name: 'Ruta sugerida' })).not.toBeInTheDocument();
+  });
+
+  it('con ruta ya hecha: pide confirmar para sustituir, o se añade a la mía; ✕ descarta', async () => {
+    guardarRuta([p('mia', 39.4, -0.4)]);
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } });
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Descartar PRUEBA Obra Lejana' }));
+    expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ })).toHaveLength(1);
+
+    fireEvent.click(within(panel).getByRole('button', { name: '🧭 Usar esta ruta' }));
+    expect(within(panel).getByText(/Tu ruta tiene 1 parada/)).toBeInTheDocument();
+    expect(leerRuta().map((x) => x.id)).toEqual(['mia']);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(within(panel).getByRole('button', { name: '+ Añadir a la mía' }));
+    expect(leerRuta().map((x) => x.id)).toEqual(['mia', 'i1']);
+  });
+
+  it('desde un municipio: hay que elegirlo', async () => {
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Un municipio' }));
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    expect(within(panel).getByRole('alert')).toHaveTextContent('Elige el municipio de salida.');
+    fireEvent.change(within(panel).getByLabelText('Municipio de salida'), { target: { value: 'Castelló' } });
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ })[0]).toHaveAccessibleName('Sugerida 1: PRUEBA Obra Lejana');
   });
 });

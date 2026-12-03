@@ -1,0 +1,269 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useComercial } from '../comercial/ComercialContext';
+import { fechasUltimaNota } from '../comercial/repositorio';
+import { distanciaKm, formatearDistancia } from '../empresas/distancia';
+import { obtenerPosicion } from '../mapa/geolocalizacion';
+import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
+import { centroMunicipio, sugerirRuta, type ParadaSugerida, type Prioridades } from './sugerencia';
+
+const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
+const ICONO = { obra: '🏗️', constructora: '🏢', instaladora: '⚡' } as const;
+const RADIOS: Array<[number | null, string]> = [
+  [10, '10 km'],
+  [25, '25 km'],
+  [50, '50 km'],
+  [null, 'Toda la zona'],
+];
+const PRIORIDADES: Array<[keyof Prioridades, string]> = [
+  ['recordatorios', '🔔 Recordatorios'],
+  ['sinNotas', '🕒 Sin notas hace tiempo'],
+  ['vinculadas', '🔗 Empresas de la obra'],
+];
+const sinMotivos = ({ motivos: _m, ...p }: ParadaSugerida): Parada => (void _m, p);
+
+/** «✨ Sugerir ruta»: propone paradas según tus obras, sus empresas y tus recordatorios. */
+export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
+  const { obras, recordatorios } = useComercial();
+  const { paradas, cambiar } = useRuta();
+  const [abierto, setAbierto] = useState(false);
+  const [desde, setDesde] = useState<'gps' | 'municipio'>('gps');
+  const [municipio, setMunicipio] = useState('');
+  const [radio, setRadio] = useState<number | null>(25);
+  const [cuantas, setCuantas] = useState(6);
+  const [prioridades, setPrioridades] = useState<Prioridades>({ recordatorios: true, sinNotas: true, vinculadas: true });
+  const [sugeridas, setSugeridas] = useState<ParadaSugerida[] | null>(null);
+  const [salida, setSalida] = useState<{ lat: number; lng: number } | null>(null);
+  const [excluir, setExcluir] = useState<Set<string>>(new Set());
+  const [ultimaNota, setUltimaNota] = useState<Map<string, number> | null>(null);
+  const [calculando, setCalculando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [confirmar, setConfirmar] = useState(false);
+
+  const municipios = useMemo(
+    () => [...new Set(candidatas.map((c) => c.municipio?.trim()).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b, 'es')),
+    [candidatas],
+  );
+
+  const calcular = async (otra: boolean) => {
+    setAviso('');
+    setConfirmar(false);
+    setCalculando(true);
+    try {
+      let punto = otra ? salida : null;
+      if (!punto) {
+        if (desde === 'gps') {
+          try {
+            punto = await obtenerPosicion();
+          } catch (e) {
+            setAviso(`${e instanceof Error ? e.message : 'No se ha podido obtener tu ubicación.'} Elige un municipio de salida.`);
+            return;
+          }
+        } else {
+          if (!municipio) {
+            setAviso('Elige el municipio de salida.');
+            return;
+          }
+          punto = centroMunicipio(candidatas, municipio);
+          if (!punto) {
+            setAviso(`No hay nada con ubicación en ${municipio}.`);
+            return;
+          }
+        }
+      }
+      // Las notas se leen una vez (solo lectura) para saber a quién llevas tiempo sin atender.
+      let notas = ultimaNota;
+      let prio = prioridades;
+      if (prio.sinNotas && !notas) {
+        try {
+          notas = await fechasUltimaNota();
+          setUltimaNota(notas);
+        } catch {
+          setAviso('No se han podido leer las notas: la sugerencia no tiene en cuenta cuándo fue la última.');
+          prio = { ...prio, sinNotas: false };
+        }
+      }
+      const fuera = otra ? new Set([...excluir, ...(sugeridas ?? []).map(claveParada)]) : new Set<string>();
+      const lista = sugerirRuta(
+        { candidatas, obras, recordatorios, ultimaNota: notas ?? new Map() },
+        { salida: punto, radioKm: radio, paradas: cuantas, prioridades: prio, ahora: new Date(), excluir: fuera },
+      );
+      if (lista.length === 0) {
+        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : 'No hay obras ni empresas con ubicación en ese radio. Prueba con uno mayor.');
+        if (!otra) setSugeridas(null);
+        return;
+      }
+      setSalida(punto);
+      setExcluir(fuera);
+      setSugeridas(lista);
+    } finally {
+      setCalculando(false);
+    }
+  };
+
+  const terminar = () => {
+    setSugeridas(null);
+    setExcluir(new Set());
+    setConfirmar(false);
+    setAbierto(false);
+  };
+  const usar = () => {
+    if (!sugeridas) return;
+    if (paradas.length > 0 && !confirmar) {
+      setConfirmar(true);
+      return;
+    }
+    cambiar(sugeridas.map(sinMotivos));
+    terminar();
+  };
+  const anadirALaMia = () => {
+    if (!sugeridas) return;
+    const ya = new Set(paradas.map(claveParada));
+    cambiar([...paradas, ...sugeridas.filter((p) => !ya.has(claveParada(p))).map(sinMotivos)]);
+    terminar();
+  };
+  const descartar = (p: ParadaSugerida) => {
+    setExcluir((x) => new Set([...x, claveParada(p)]));
+    setSugeridas((xs) => (xs ?? []).filter((y) => claveParada(y) !== claveParada(p)));
+  };
+
+  if (!abierto) {
+    return (
+      <button type="button" className="boton boton-sugerir" onClick={() => setAbierto(true)}>
+        ✨ Sugerir ruta
+      </button>
+    );
+  }
+
+  return (
+    <section className="bloque sugerir" aria-label="Ruta sugerida">
+      <div className="sugerir-cabecera">
+        <h2>✨ Ruta sugerida</h2>
+        <button type="button" className="ficha-cerrar" aria-label="Cerrar sugerencia" onClick={terminar}>
+          ✕
+        </button>
+      </div>
+      <small className="ayuda">Según tus obras, sus empresas y tus recordatorios. Solo entra lo que tiene ubicación en el mapa.</small>
+
+      <div className="filtros" role="group" aria-label="Salir desde">
+        <button type="button" className={`filtro ${desde === 'gps' ? 'filtro-activo' : ''}`} aria-pressed={desde === 'gps'} onClick={() => setDesde('gps')}>
+          📍 Donde estoy
+        </button>
+        <button type="button" className={`filtro ${desde === 'municipio' ? 'filtro-activo' : ''}`} aria-pressed={desde === 'municipio'} onClick={() => setDesde('municipio')}>
+          Un municipio
+        </button>
+      </div>
+      {desde === 'municipio' && (
+        <label className="campo">
+          Municipio de salida
+          <select value={municipio} onChange={(e) => setMunicipio(e.target.value)}>
+            <option value="">Elige…</option>
+            {municipios.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="sugerir-fila">
+        <label className="campo">
+          Radio
+          <select value={radio ?? ''} onChange={(e) => setRadio(e.target.value ? Number(e.target.value) : null)}>
+            {RADIOS.map(([v, t]) => (
+              <option key={t} value={v ?? ''}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          Paradas
+          <select value={cuantas} onChange={(e) => setCuantas(Number(e.target.value))}>
+            {[3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="filtros" role="group" aria-label="Dar prioridad a">
+        {PRIORIDADES.map(([k, t]) => (
+          <button key={k} type="button" className={`filtro ${prioridades[k] ? 'filtro-activo' : ''}`} aria-pressed={prioridades[k]} onClick={() => setPrioridades((p) => ({ ...p, [k]: !p[k] }))}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="boton" disabled={calculando} onClick={() => void calcular(false)}>
+        {calculando ? 'Buscando…' : sugeridas ? 'Volver a sugerir' : 'Sugerir ruta'}
+      </button>
+      {aviso && (
+        <p className="error" role="alert">
+          {aviso}
+        </p>
+      )}
+
+      {sugeridas && (
+        <>
+          <p className="nota">
+            {sugeridas.length} {sugeridas.length === 1 ? 'parada' : 'paradas'} · unos {formatearDistancia(kmTotales(sugeridas, salida))} en línea recta
+          </p>
+          <ol className="lista-ruta" aria-label="Paradas sugeridas">
+            {sugeridas.map((p, i) => {
+              const anterior = i > 0 ? sugeridas[i - 1] : salida;
+              return (
+                <li key={claveParada(p)} className="parada" aria-label={`Sugerida ${i + 1}: ${p.nombre}`}>
+                  <div className="parada-cabecera">
+                    <span className="parada-numero">{i + 1}</span>
+                    <div className="parada-datos">
+                      <Link to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
+                        {ICONO[p.tipo]} {p.nombre}
+                      </Link>
+                      <small>
+                        {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'la salida'}`].filter(Boolean).join(' · ')}
+                      </small>
+                      {p.motivos.length > 0 && (
+                        <div className="motivos">
+                          {p.motivos.map((m) => (
+                            <span key={m.texto} className={`motivo motivo-${m.tipo}`}>
+                              {m.texto}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <button type="button" className="parada-descartar" aria-label={`Descartar ${p.nombre}`} onClick={() => descartar(p)}>
+                      ✕
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {confirmar ? (
+            <div className="botones-fila">
+              <p>Tu ruta tiene {paradas.length} {paradas.length === 1 ? 'parada' : 'paradas'}. ¿Sustituirla por la sugerida?</p>
+              <button type="button" className="boton" onClick={usar}>
+                Sí, sustituir
+              </button>
+              <button type="button" className="boton-secundario-claro" onClick={() => setConfirmar(false)}>
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <div className="botones-fila">
+              <button type="button" className="boton" onClick={usar}>
+                🧭 Usar esta ruta
+              </button>
+              {paradas.length > 0 && (
+                <button type="button" className="boton-secundario-claro" onClick={anadirALaMia}>
+                  + Añadir a la mía
+                </button>
+              )}
+              <button type="button" className="boton-secundario-claro" disabled={calculando} onClick={() => void calcular(true)}>
+                ↻ Otra sugerencia
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
