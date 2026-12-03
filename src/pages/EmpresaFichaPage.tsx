@@ -9,6 +9,7 @@ import { FormEmpresa, type DatosEmpresa } from '../comercial/componentes/FormEmp
 import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { Notas } from '../comercial/componentes/Notas';
+import { Recordatorios } from '../comercial/componentes/Recordatorios';
 import { enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 import type { Ubicacion } from '../comercial/tipos';
 
@@ -257,6 +258,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
         </details>
       )}
 
+      <Recordatorios entidadTipo={tipo} entidadId={v.id} nombre={v.nombre} />
       <Notas entidadTipo={tipo} entidadId={v.id} />
 
       <section className="bloque zona-peligro" aria-label="Eliminar">
@@ -273,6 +275,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
               <li>{plan.contactoIds.length} contactos / jefes de obra</li>
               <li>{plan.obrasEliminar.length} obras que solo son suyas</li>
               <li>{plan.relacionIds.length} relaciones registradas y sus notas</li>
+              <li>Sus notas y recordatorios</li>
               {plan.obrasDesvincular.length > 0 && <li>{plan.obrasDesvincular.length} obras compartidas se conservan para la otra empresa</li>}
             </ul>
             {v.importada && <p className="ayuda">Al venir de {tipo === 'instaladora' ? 'ASELEC/AIECS' : 'un listado'}, queda marcada como eliminada para que no vuelva a aparecer.</p>}

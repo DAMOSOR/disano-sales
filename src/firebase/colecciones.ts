@@ -7,6 +7,7 @@ export const COLECCIONES = {
   obras: 'obras',
   oportunidades: 'oportunidades',
   notas: 'notas',
+  recordatorios: 'recordatorios',
   /** Reservadas para fases futuras. */
   licitaciones: 'licitaciones',
   adjudicaciones: 'adjudicaciones',

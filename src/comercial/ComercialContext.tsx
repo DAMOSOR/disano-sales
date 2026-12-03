@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { escuchar } from './repositorio';
-import type { Constructora, Contacto, Obra, Oportunidad, Relacion } from './tipos';
+import type { Constructora, Contacto, Obra, Oportunidad, Recordatorio, Relacion } from './tipos';
 
 interface EstadoComercial {
   constructoras: Constructora[];
@@ -8,6 +8,7 @@ interface EstadoComercial {
   obras: Obra[];
   oportunidades: Oportunidad[];
   contactos: Contacto[];
+  recordatorios: Recordatorio[];
   cargando: boolean;
   error: string;
 }
@@ -21,7 +22,8 @@ export function ComercialProvider({ children }: { children: ReactNode }) {
   const [obras, setObras] = useState<Obra[]>([]);
   const [oportunidades, setOportunidades] = useState<Oportunidad[]>([]);
   const [contactos, setContactos] = useState<Contacto[]>([]);
-  const [pendientes, setPendientes] = useState(5);
+  const [recordatorios, setRecordatorios] = useState<Recordatorio[]>([]);
+  const [pendientes, setPendientes] = useState(6);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function ComercialProvider({ children }: { children: ReactNode }) {
     const marcar = (k: string) => {
       if (!listo.has(k)) {
         listo.add(k);
-        setPendientes(5 - listo.size);
+        setPendientes(6 - listo.size);
       }
     };
     const fallo = (e: Error) => {
@@ -43,12 +45,13 @@ export function ComercialProvider({ children }: { children: ReactNode }) {
       escuchar<Obra>('obras', (x) => { setObras(porNombre(x.map((o) => ({ ...o, constructoraIds: o.constructoraIds ?? [], instaladoraIds: o.instaladoraIds ?? [], jefeObraIds: o.jefeObraIds ?? [] })))); marcar('o'); }, fallo),
       escuchar<Oportunidad>('oportunidades', (x) => { setOportunidades(x); marcar('p'); }, fallo),
       escuchar<Contacto>('contactos', (x) => { setContactos(porNombre(x.map((c) => ({ ...c, telefonos: c.telefonos ?? [], emails: c.emails ?? [], instaladoraIds: c.instaladoraIds ?? [] })))); marcar('k'); }, fallo),
+      escuchar<Recordatorio>('recordatorios', (x) => { setRecordatorios([...x].sort((a, b) => a.fecha.localeCompare(b.fecha))); marcar('a'); }, fallo),
     ];
     return () => bajas.forEach((b) => b());
   }, []);
 
   return (
-    <Contexto.Provider value={{ constructoras, relaciones, obras, oportunidades, contactos, cargando: pendientes > 0, error }}>
+    <Contexto.Provider value={{ constructoras, relaciones, obras, oportunidades, contactos, recordatorios, cargando: pendientes > 0, error }}>
       {children}
     </Contexto.Provider>
   );

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cpCoherente, validarConstructora, validarObra, validarOportunidad, validarRelacion } from '../comercial/validacion';
 import { analizarDireccion, verificarDireccion } from '../comercial/verificarDireccion';
-import type { Constructora, Contacto, Obra, Relacion } from '../comercial/tipos';
+import type { Constructora, Contacto, Obra, Recordatorio, Relacion } from '../comercial/tipos';
 import { normalizarTelefono, parsearVCard } from '../comercial/contactosTelefono';
 import { instaladorasDeConstructora } from '../comercial/resumenConstructora';
 import { separarDireccion } from '../comercial/direccion';
@@ -15,6 +15,7 @@ const estadoComercial = {
   obras: [] as Obra[],
   oportunidades: [],
   contactos: [] as Contacto[],
+  recordatorios: [] as Recordatorio[],
   cargando: false,
   error: '',
 };
@@ -63,6 +64,10 @@ vi.mock('../comercial/repositorio', async (orig) => {
     eliminarObra: async (id: string) => {
       guardado.llamadas.push({ coleccion: 'eliminarObra', id, datos: {} });
     },
+    guardarRecordatorio: registrar('recordatorios'),
+    eliminarRecordatorio: async (id: string) => {
+      guardado.llamadas.push({ coleccion: 'eliminarRecordatorio', id, datos: {} });
+    },
     agregarNota: async () => {},
     escucharNotas: () => () => {},
   };
@@ -95,6 +100,8 @@ import ConstructorasPage from '../pages/ConstructorasPage';
 import ObraPage from '../pages/ObraPage';
 import SeguimientoPage from '../pages/SeguimientoPage';
 import MapaPage from '../pages/MapaPage';
+import RecordatoriosPage from '../pages/RecordatoriosPage';
+import { enlaceCalendario } from '../comercial/recordatorios';
 import { FormRelacion } from '../comercial/componentes/FormRelacion';
 
 afterEach(cleanup);
@@ -104,6 +111,7 @@ beforeEach(() => {
   estadoComercial.relaciones = [];
   estadoComercial.obras = [];
   estadoComercial.contactos = [];
+  estadoComercial.recordatorios = [];
 });
 
 const CONSTRUCTORA: Constructora = {
@@ -614,5 +622,86 @@ describe('ubicación marcada en el mapa', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
     expect(guardado.llamadas[0].datos).toMatchObject({ ubicacion: { lat: 39.123456, lng: -0.654321 } });
+  });
+});
+
+describe('recordatorios', () => {
+  const OBRA_R: Obra = { ...OBRA, constructoraIds: [], instaladoraIds: [], jefeObraIds: [] };
+  const VENCIDO: Recordatorio = { id: 'r1', entidadTipo: 'obra', entidadId: 'o1', mensaje: 'PRUEBA llamar al jefe de obra', fecha: '2020-01-01T09:00' };
+  const FUTURO: Recordatorio = { id: 'r2', entidadTipo: 'constructora', entidadId: 'c1', mensaje: 'PRUEBA enviar oferta', fecha: '2099-05-01T10:30' };
+
+  it('se crea desde la ficha de la obra con mensaje, día y hora (aparte de las notas)', async () => {
+    estadoComercial.obras = [OBRA_R];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    const bloque = screen.getByRole('region', { name: 'Recordatorios' });
+    fireEvent.click(within(bloque).getByRole('button', { name: '+ Nuevo recordatorio' }));
+    escribir('Mensaje', 'PRUEBA hablar con el jefe de obra del alumbrado');
+    escribir('Día', '2099-03-04');
+    escribir('Hora', '08:15');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar recordatorio' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0]).toMatchObject({
+      coleccion: 'recordatorios',
+      id: null,
+      datos: { entidadTipo: 'obra', entidadId: 'o1', mensaje: 'PRUEBA hablar con el jefe de obra del alumbrado', fecha: '2099-03-04T08:15', hecho: false },
+    });
+  });
+
+  it('no se guarda sin mensaje', () => {
+    estadoComercial.obras = [OBRA_R];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo recordatorio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar recordatorio' }));
+    expect(screen.getByText('Escribe el mensaje del recordatorio.')).toBeInTheDocument();
+    expect(guardado.llamadas).toHaveLength(0);
+  });
+
+  it('en la ficha: el vencido se marca «Toca ya», se puede dar por hecho y llevar al calendario', async () => {
+    estadoComercial.obras = [OBRA_R];
+    estadoComercial.recordatorios = [VENCIDO];
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    const item = screen.getByRole('listitem', { name: 'Recordatorio: PRUEBA llamar al jefe de obra' });
+    expect(item).toHaveTextContent('Toca ya');
+    expect(within(item).getByRole('link', { name: '📅 Al calendario' }).getAttribute('href')).toContain('calendar.google.com');
+    fireEvent.click(within(item).getByRole('button', { name: '✓ Hecho' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0]).toMatchObject({ coleccion: 'recordatorios', id: 'r1', datos: { hecho: true } });
+  });
+
+  it('en la ficha de constructora; eliminar pide confirmación', async () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.recordatorios = [FUTURO, VENCIDO];
+    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
+    const bloque = screen.getByRole('region', { name: 'Recordatorios' });
+    // Solo los suyos.
+    expect(within(bloque).queryByText('PRUEBA llamar al jefe de obra')).not.toBeInTheDocument();
+    const item = within(bloque).getByRole('listitem', { name: 'Recordatorio: PRUEBA enviar oferta' });
+    expect(item).not.toHaveTextContent('Toca ya');
+    fireEvent.click(within(item).getByRole('button', { name: 'Eliminar' }));
+    expect(guardado.llamadas).toHaveLength(0);
+    fireEvent.click(within(item).getByRole('button', { name: 'Sí, eliminar' }));
+    await waitFor(() => expect(guardado.llamadas[0]).toMatchObject({ coleccion: 'eliminarRecordatorio', id: 'r2' }));
+  });
+
+  it('la pantalla general separa los que ya tocan de los próximos y enlaza a su ficha', () => {
+    estadoComercial.obras = [OBRA_R];
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    estadoComercial.recordatorios = [VENCIDO, FUTURO, { ...FUTURO, id: 'r3', mensaje: 'PRUEBA hecho', hecho: true }];
+    enRuta('/recordatorios', '/recordatorios', <RecordatoriosPage />);
+    const tocan = screen.getByRole('region', { name: 'Ya tocan' });
+    expect(within(tocan).getByRole('link', { name: /PRUEBA Hospital/ })).toHaveAttribute('href', '/obras/o1');
+    expect(tocan).toHaveTextContent('PRUEBA llamar al jefe de obra');
+    const proximos = screen.getByRole('region', { name: 'Próximos' });
+    expect(within(proximos).getByRole('link', { name: /PRUEBA Construcciones Alfa/ })).toHaveAttribute('href', '/constructoras/c1');
+    expect(screen.queryByText('PRUEBA hecho')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver hechos (1)' }));
+    expect(screen.getByText('PRUEBA hecho')).toBeInTheDocument();
+  });
+
+  it('enlace al calendario con la hora local de Madrid', () => {
+    const url = new URL(enlaceCalendario(FUTURO, 'PRUEBA Alfa'));
+    expect(url.searchParams.get('dates')).toBe('20990501T103000/20990501T110000');
+    expect(url.searchParams.get('ctz')).toBe('Europe/Madrid');
+    expect(url.searchParams.get('text')).toBe('PRUEBA Alfa: PRUEBA enviar oferta');
   });
 });

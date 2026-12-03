@@ -18,7 +18,7 @@ import {
 import { db } from '../firebase/config';
 import { COLECCIONES } from '../firebase/colecciones';
 import { limpiar } from './validacion';
-import type { Constructora, Contacto, Nota, Obra, Oportunidad, Relacion, TipoEntidad } from './tipos';
+import type { Constructora, Contacto, Nota, Obra, Oportunidad, Recordatorio, Relacion, TipoEntidad } from './tipos';
 
 /**
  * Acceso a Firestore del módulo comercial.
@@ -27,7 +27,7 @@ import type { Constructora, Contacto, Nota, Obra, Oportunidad, Relacion, TipoEnt
  * - Eliminar una empresa es siempre una acción confirmada por el usuario (ver eliminarEmpresa).
  */
 
-type ColeccionComercial = 'constructoras' | 'relaciones' | 'obras' | 'oportunidades' | 'contactos' | 'empresas';
+type ColeccionComercial = 'constructoras' | 'relaciones' | 'obras' | 'oportunidades' | 'contactos' | 'empresas' | 'recordatorios';
 
 function base(): Firestore {
   if (!db) throw new Error('Firebase no está configurado');
@@ -41,6 +41,7 @@ const CAMPOS: Record<ColeccionComercial, string[]> = {
   obras: ['nombre', 'municipio', 'provincia', 'direccion', 'cp', 'ubicacion', 'constructoraIds', 'instaladoraIds', 'jefeObraIds', 'promotor', 'importe', 'fechaAdjudicacion', 'estado', 'fuente', 'enlaceExpediente', 'observaciones'],
   oportunidades: ['obraId', 'constructoraId', 'instaladoraId', 'contacto', 'potencial', 'importeEstimado', 'estado', 'proximaAccion', 'fechaProximaAccion', 'observaciones'],
   contactos: ['nombre', 'rol', 'cargo', 'telefonos', 'emails', 'empresaTipo', 'empresaId', 'instaladoraIds', 'fuente', 'observaciones'],
+  recordatorios: ['entidadTipo', 'entidadId', 'mensaje', 'fecha', 'hecho'],
   // Instaladoras (alta y edición desde la app).
   empresas: ['nombre', 'direccion', 'cp', 'municipio', 'provincia', 'ubicacion', 'geoEstado', 'geoDetalle', 'estadoVerificacion', 'fuente'],
 };
@@ -94,6 +95,15 @@ export const guardarContacto = (id: string | null, c: Partial<Omit<Contacto, 'id
 /** Instaladoras: alta y edición (colección "empresas"). */
 export const guardarInstaladora = (id: string | null, datos: Record<string, unknown>, autor?: string) =>
   id ? actualizar('empresas', id, datos, autor).then(() => id) : crear('empresas', { fuente: 'Alta manual', ...datos }, autor);
+
+/** Recordatorios: alta, edición (mensaje, fecha, hecho) y borrado. */
+export const guardarRecordatorio = (id: string | null, r: Partial<Omit<Recordatorio, 'id'>>, autor?: string) =>
+  id ? actualizar('recordatorios', id, r as never, autor).then(() => id) : crear('recordatorios', r as never, autor);
+export async function eliminarRecordatorio(id: string): Promise<void> {
+  const lote = writeBatch(base());
+  lote.delete(doc(base(), 'recordatorios', id));
+  await lote.commit();
+}
 
 /** Crea varios contactos de una vez (importación desde el teléfono). Devuelve sus ids. */
 export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?: string): Promise<string[]> {
@@ -217,6 +227,8 @@ export async function eliminarEmpresa(tipo: 'constructora' | 'instaladora', id: 
   for (let i = 0; i < entidades.length; i += 30) {
     const notas = await getDocs(query(collection(b, COLECCIONES.notas), where('entidadId', 'in', entidades.slice(i, i + 30))));
     notas.forEach((n) => ops.push((l) => l.delete(n.ref)));
+    const recs = await getDocs(query(collection(b, COLECCIONES.recordatorios), where('entidadId', 'in', entidades.slice(i, i + 30))));
+    recs.forEach((r) => ops.push((l) => l.delete(r.ref)));
   }
   // La propia empresa.
   if (tipo === 'constructora') ops.push((l) => l.delete(doc(b, 'constructoras', id)));
@@ -243,7 +255,7 @@ export async function quitarJefesObra(obraId: string, ids: string[]): Promise<vo
 }
 
 /**
- * Elimina una obra y sus notas. No borra empresas ni jefes de obra:
+ * Elimina una obra, sus notas y sus recordatorios. No borra empresas ni jefes de obra:
  * las relaciones y oportunidades que la citaban solo pierden el enlace a la obra.
  */
 export async function eliminarObra(id: string): Promise<void> {
@@ -251,6 +263,8 @@ export async function eliminarObra(id: string): Promise<void> {
   const lote = writeBatch(b);
   const notas = await getDocs(query(collection(b, COLECCIONES.notas), where('entidadId', '==', id)));
   notas.forEach((n) => lote.delete(n.ref));
+  const recs = await getDocs(query(collection(b, COLECCIONES.recordatorios), where('entidadId', '==', id)));
+  recs.forEach((r) => lote.delete(r.ref));
   for (const col of ['relaciones', 'oportunidades'] as const) {
     const refs = await getDocs(query(collection(b, col), where('obraId', '==', id)));
     refs.forEach((r) => lote.update(r.ref, { obraId: deleteField(), actualizadoEn: serverTimestamp() }));

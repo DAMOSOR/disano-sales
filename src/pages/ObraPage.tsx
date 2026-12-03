@@ -11,6 +11,7 @@ import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { FormContacto } from '../comercial/componentes/FormContacto';
 import { ImportarContactos } from '../comercial/componentes/ImportarContactos';
 import { Notas } from '../comercial/componentes/Notas';
+import { Recordatorios } from '../comercial/componentes/Recordatorios';
 import { enlaceComoLlegar, enlaceTelefono } from '../mapa/busqueda';
 
 type TipoEmpresa = 'constructora' | 'instaladora';
@@ -199,6 +200,7 @@ export default function ObraPage() {
       {seccion('instaladora')}
 
       {o.observaciones && <p className="nota">Observaciones: {o.observaciones}</p>}
+      <Recordatorios entidadTipo="obra" entidadId={o.id} nombre={o.nombre} />
       <Notas entidadTipo="obra" entidadId={o.id} />
 
       <section className="bloque zona-peligro" aria-label="Eliminar">
@@ -209,7 +211,7 @@ export default function ObraPage() {
         ) : (
           <div className="confirmar" role="alertdialog" aria-label={`¿Eliminar ${o.nombre}?`}>
             <p>
-              <strong>¿Eliminar la obra «{o.nombre}»?</strong> No se puede deshacer. Se borran la obra y sus notas; las empresas y los jefes de obra no se borran.
+              <strong>¿Eliminar la obra «{o.nombre}»?</strong> No se puede deshacer. Se borran la obra, sus notas y sus recordatorios; las empresas y los jefes de obra no se borran.
             </p>
             <div className="botones-fila">
               <button type="button" className="boton-peligro" disabled={borrando} onClick={() => void borrar()}>

@@ -135,6 +135,18 @@ export interface Contacto {
   observaciones?: string;
 }
 
+/** Recordatorio con mensaje, aparte de las notas. */
+export type TipoRecordatorio = 'obra' | 'constructora' | 'instaladora';
+export interface Recordatorio {
+  id: string;
+  entidadTipo: TipoRecordatorio;
+  entidadId: string;
+  mensaje: string;
+  /** Fecha y hora local: "AAAA-MM-DDTHH:MM". */
+  fecha: string;
+  hecho?: boolean;
+}
+
 export type TipoEntidad = 'constructora' | 'instaladora' | 'obra' | 'oportunidad' | 'contacto';
 
 export interface Nota {
