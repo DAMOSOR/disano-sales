@@ -35,6 +35,7 @@ export default function ObraPage() {
 
   const [editando, setEditando] = useState(esNueva);
   const [anadiendo, setAnadiendo] = useState<TipoEmpresa | null>(null);
+  const [elegida, setElegida] = useState<string[]>([]);
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [fallo, setFallo] = useState('');
@@ -104,6 +105,7 @@ export default function ObraPage() {
     try {
       await guardarObra(o.id, { [CAMPO[tipo]]: [...o[CAMPO[tipo]], eid] }, autor);
       setAnadiendo(null);
+      setElegida([]);
     } catch {
       setFallo(FALLO);
     }
@@ -136,13 +138,22 @@ export default function ObraPage() {
         ))}
         {anadiendo === tipo ? (
           <div className="formulario-bloque">
-            <SelectorEmpresa etiqueta={`Añadir ${tipo}`} opciones={opciones} seleccionados={[]} onCambio={(x) => void anadirEmpresa(tipo, x[0])} />
-            <button type="button" className="boton-secundario-claro" onClick={() => setAnadiendo(null)}>
-              Cancelar
-            </button>
+            <SelectorEmpresa etiqueta={`Busca la ${tipo}`} opciones={opciones} seleccionados={elegida} onCambio={setElegida} />
+            <div className="botones-fila">
+              <button type="button" className="boton" disabled={elegida.length === 0} onClick={() => void anadirEmpresa(tipo, elegida[0])}>
+                + Añadir {tipo}
+              </button>
+              <button type="button" className="boton-secundario-claro" onClick={() => { setAnadiendo(null); setElegida([]); }}>
+                Cancelar
+              </button>
+            </div>
+            {elegida.length === 0 && <small className="ayuda">Toca una de la lista para elegirla y después pulsa «+ Añadir {tipo}».</small>}
+            <Link className="boton-secundario-claro" to={`${RUTA[tipo]}/nueva?obra=${encodeURIComponent(o.id)}`}>
+              ¿No está? Crear nueva {tipo}
+            </Link>
           </div>
         ) : (
-          <button type="button" className="boton-secundario-claro" onClick={() => setAnadiendo(tipo)}>
+          <button type="button" className="boton-secundario-claro" onClick={() => { setAnadiendo(tipo); setElegida([]); }}>
             + Añadir {tipo}
           </button>
         )}

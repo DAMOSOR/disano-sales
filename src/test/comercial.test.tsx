@@ -470,6 +470,9 @@ describe('obra (rediseño)', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Añadir constructora' }));
     fireEvent.click(screen.getByRole('button', { name: '▾ Ver todas (1)' }));
     fireEvent.click(screen.getByRole('button', { name: /PRUEBA MONGAR/ }));
+    // Elegirla no guarda: hay que pulsar «+ Añadir constructora».
+    expect(guardado.llamadas).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '+ Añadir constructora' }));
     await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
     expect(guardado.llamadas[0].datos).toEqual({ constructoraIds: ['c1', 'c2'] });
 
@@ -478,6 +481,37 @@ describe('obra (rediseño)', () => {
     fireEvent.click(within(instaladora).getByRole('button', { name: 'Sí, quitar' }));
     await waitFor(() => expect(guardado.llamadas).toHaveLength(2));
     expect(guardado.llamadas[1].datos).toEqual({ instaladoraIds: [], jefeObraIds: ['k1'] });
+  });
+
+  it('añade una instaladora buscándola y pulsando «+ Añadir instaladora»', async () => {
+    preparar();
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Añadir instaladora' }));
+    const boton = screen.getByRole('button', { name: '+ Añadir instaladora' });
+    expect(boton).toBeDisabled();
+    escribir('Busca la instaladora', 'dos');
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Dos/ }));
+    expect(boton).toBeEnabled();
+    fireEvent.click(boton);
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0].datos).toEqual({ instaladoraIds: ['aselec-1', 'aiecs-2'] });
+  });
+
+  it('desde la obra se puede crear una instaladora nueva y queda añadida a la obra', async () => {
+    preparar();
+    enRuta('/obras/o1', '/obras/:id', <ObraPage />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Añadir instaladora' }));
+    expect(screen.getByRole('link', { name: '¿No está? Crear nueva instaladora' })).toHaveAttribute('href', '/instaladoras/nueva?obra=o1');
+  });
+
+  it('una instaladora elegida del listado desde una obra se añade a esa obra', async () => {
+    preparar();
+    enRuta('/instaladoras/nueva?obra=o1', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
+    expect(screen.getByText(/Se añadirá a la obra/)).toBeInTheDocument();
+    escribir('¿Ya está en el listado? Búscala', 'dos');
+    fireEvent.click(screen.getByRole('button', { name: /PRUEBA Instaladora Dos/ }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0]).toMatchObject({ coleccion: 'obras', id: 'o1', datos: { instaladoraIds: ['aselec-1', 'aiecs-2'] } });
   });
 
   it('una obra puede quedarse sin constructora o sin instaladora', () => {

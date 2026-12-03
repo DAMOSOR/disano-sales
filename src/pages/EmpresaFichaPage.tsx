@@ -1,9 +1,9 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
-import { eliminarEmpresa, guardarConstructora, guardarInstaladora, planEliminacion } from '../comercial/repositorio';
+import { eliminarEmpresa, guardarConstructora, guardarInstaladora, guardarObra, planEliminacion } from '../comercial/repositorio';
 import { cambiaUbicacion, unirDireccion } from '../comercial/direccion';
 import { FormEmpresa, type DatosEmpresa } from '../comercial/componentes/FormEmpresa';
 import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
@@ -38,6 +38,9 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const { id = 'nueva' } = useParams();
   const esNueva = id === 'nueva';
   const navegar = useNavigate();
+  const [params] = useSearchParams();
+  // Alta desde una obra: al terminar se añade a esa obra y se vuelve a ella.
+  const obraDestino = esNueva ? params.get('obra') : null;
   const { usuario } = useAuth();
   const { empresas, recargarLocal } = useEmpresas();
   const comercial = useComercial();
@@ -102,17 +105,30 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
       await recargarLocal();
     }
     setEditando(false);
+    if (esNueva && obraDestino && (await vincularAObra(nuevoId))) return;
     if (esNueva) navegar(`${RUTA[tipo]}/${nuevoId}`, { replace: true });
   };
+
+  const vincularAObra = async (eid: string) => {
+    const obra = obras.find((o) => o.id === obraDestino);
+    if (!obra) return false;
+    const campo = tipo === 'constructora' ? 'constructoraIds' : 'instaladoraIds';
+    const ids = obra[campo] ?? [];
+    if (!ids.includes(eid)) await guardarObra(obra.id, { [campo]: [...ids, eid] }, usuario?.email ?? undefined);
+    navegar(`/obras/${obra.id}`, { replace: true });
+    return true;
+  };
+  const obraVinculada = obraDestino ? obras.find((o) => o.id === obraDestino) : undefined;
 
   if (esNueva || editando) {
     return (
       <section className="pagina">
-        {esNueva ? <Link to={LISTA[tipo]}>← Volver</Link> : <button type="button" className="enlace-boton" onClick={() => setEditando(false)}>← Volver</button>}
+        {esNueva && obraDestino ? <Link to={`/obras/${obraDestino}`}>← Volver a la obra</Link> : esNueva ? <Link to={LISTA[tipo]}>← Volver</Link> : <button type="button" className="enlace-boton" onClick={() => setEditando(false)}>← Volver</button>}
         <h1>{esNueva ? `Nueva ${tipo}` : `Editar ${tipo}`}</h1>
+        {obraVinculada && <p className="nota">Se añadirá a la obra «{obraVinculada.nombre}».</p>}
         {esNueva && tipo === 'instaladora' && (
           <div className="formulario-bloque">
-            <SelectorEmpresa etiqueta="¿Ya está en el listado? Búscala" opciones={empresas} seleccionados={[]} onCambio={(x) => x[0] && navegar(`/instaladoras/${x[0]}`)} />
+            <SelectorEmpresa etiqueta="¿Ya está en el listado? Búscala" opciones={empresas} seleccionados={[]} onCambio={(x) => { if (x[0]) void (obraDestino ? vincularAObra(x[0]).then((ok) => ok || navegar(`/instaladoras/${x[0]}`)) : navegar(`/instaladoras/${x[0]}`)); }} />
             <small className="ayuda">Si no aparece, escríbela a mano debajo.</small>
           </div>
         )}
