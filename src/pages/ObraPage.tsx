@@ -12,6 +12,7 @@ import { FormContacto } from '../comercial/componentes/FormContacto';
 import { ImportarContactos } from '../comercial/componentes/ImportarContactos';
 import { Notas } from '../comercial/componentes/Notas';
 import { Recordatorios } from '../comercial/componentes/Recordatorios';
+import { BotonRuta } from '../ruta/BotonRuta';
 import { enlaceComoLlegar, enlaceTelefono } from '../mapa/busqueda';
 
 type TipoEmpresa = 'constructora' | 'instaladora';
@@ -183,6 +184,7 @@ export default function ObraPage() {
             Cómo llegar (Google Maps)
           </a>
         )}
+        {o.ubicacion && <BotonRuta parada={{ id: o.id, tipo: 'obra', nombre: o.nombre, municipio: o.municipio, lat: o.ubicacion.lat, lng: o.ubicacion.lng }} />}
         <div className="botones-dos">
           {o.ubicacion && (
             <Link className="boton-secundario-claro" to={`/mapa?obra=${encodeURIComponent(o.id)}`}>

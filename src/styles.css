@@ -624,3 +624,25 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .recordatorio-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .recordatorio-acciones > * { flex: 1 1 auto; min-height: 40px; font-size: 15px; text-decoration: none; }
 .fila-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- Ruta del día ---------- */
+.boton-en-ruta { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; }
+.lista-ruta { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.parada { padding: 10px 12px; border: 1px solid #c9d8e8; border-radius: 8px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.parada-hecha { opacity: 0.6; background: #f4f4f4; }
+.parada-hecha .parada-datos a { text-decoration: line-through; }
+.parada-cabecera { display: flex; align-items: flex-start; gap: 10px; }
+.parada-numero { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--azul); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.parada-hecha .parada-numero { background: #2e7d32; }
+.parada-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.parada-datos a { font-weight: 600; color: var(--texto); text-decoration: none; overflow-wrap: anywhere; }
+.parada-datos small { color: var(--gris); }
+.parada-acciones { display: flex; gap: 6px; }
+.parada-acciones > * { flex: 1 1 auto; min-height: 40px; min-width: 40px; display: flex; align-items: center; justify-content: center; font-size: 15px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: var(--azul); text-decoration: none; padding: 0 6px; }
+.parada-acciones > *:disabled { opacity: 0.35; }
+
+/* ---------- Dictado ---------- */
+.dictar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.boton-dictar { min-height: 40px; padding: 0 14px; font-size: 15px; border: 1px solid var(--azul); border-radius: 20px; background: #fff; color: var(--azul); }
+.boton-dictar.dictando { background: var(--rojo); border-color: var(--rojo); color: #fff; animation: latido 1.2s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: 0.7; } }

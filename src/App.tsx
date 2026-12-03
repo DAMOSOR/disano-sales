@@ -17,6 +17,7 @@ const EmpresaFichaPage = lazy(() => import('./pages/EmpresaFichaPage'));
 const SeguimientoPage = lazy(() => import('./pages/SeguimientoPage'));
 const ObraPage = lazy(() => import('./pages/ObraPage'));
 const ObrasPage = lazy(() => import('./pages/ObrasPage'));
+const RutaPage = lazy(() => import('./pages/RutaPage'));
 const RecordatoriosPage = lazy(() => import('./pages/RecordatoriosPage'));
 const OportunidadPage = lazy(() => import('./pages/OportunidadPage'));
 const cargandoMapa = <p className="nota pagina">Cargando mapa…</p>;
@@ -49,6 +50,7 @@ export function Rutas() {
         <Route path="/seguimiento" element={<Suspense fallback={cargandoPagina}><SeguimientoPage /></Suspense>} />
         <Route path="/obras" element={<Suspense fallback={cargandoPagina}><ObrasPage /></Suspense>} />
         <Route path="/obras/:id" element={<Suspense fallback={cargandoPagina}><ObraPage /></Suspense>} />
+        <Route path="/ruta" element={<Suspense fallback={cargandoPagina}><RutaPage /></Suspense>} />
         <Route path="/recordatorios" element={<Suspense fallback={cargandoPagina}><RecordatoriosPage /></Suspense>} />
         <Route path="/oportunidades/:id" element={<Suspense fallback={cargandoPagina}><OportunidadPage /></Suspense>} />
       </Route>

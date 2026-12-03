@@ -5,12 +5,15 @@ import { useComercialOpcional } from '../comercial/ComercialContext';
 import { useAhora } from '../comercial/componentes/Recordatorios';
 import { vencido } from '../comercial/recordatorios';
 import { BottomNav } from './BottomNav';
+import { useRuta } from '../ruta/ruta';
 
 export function AppLayout() {
   const { usuario, salir } = useAuth();
   const comercial = useComercialOpcional();
   const ahora = useAhora();
   const { pathname } = useLocation();
+  const { paradas } = useRuta();
+  const paradasPendientes = paradas.filter((p) => !p.hecha).length;
   const [avisoCerrado, setAvisoCerrado] = useState(0);
   const recordatorios = comercial?.recordatorios ?? [];
   const tocan = recordatorios.filter((r) => vencido(r, ahora)).length;
@@ -23,6 +26,9 @@ export function AppLayout() {
       <header className="cabecera">
         <span className="marca-pequena">DISANO SALES</span>
         <div className="cabecera-acciones">
+          <Link to="/ruta" className="boton-campana" aria-label={`Ruta del día: ${paradasPendientes} paradas`}>
+            🧭{paradasPendientes > 0 && <span className="campana-numero">{paradasPendientes}</span>}
+          </Link>
           <Link
             to="/recordatorios"
             className={`boton-campana ${tocan > 0 ? 'campana-activa' : ''}`}

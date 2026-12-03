@@ -8,6 +8,7 @@ import {
 } from './busqueda';
 import { formatearDistancia } from '../empresas/distancia';
 import { tieneUbicacion, type Empresa } from '../empresas/tipos';
+import { BotonRuta } from '../ruta/BotonRuta';
 
 interface Props {
   empresa: Empresa;
@@ -110,6 +111,9 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
             <a className="boton boton-enlace" href={enlaceComoLlegar(empresa.lat, empresa.lng)} target="_blank" rel="noopener noreferrer">
               Cómo llegar (Google Maps)
             </a>
+            {!empresa.prueba && (
+              <BotonRuta parada={{ id: empresa.id, tipo: esObra ? 'obra' : esConstructora ? 'constructora' : 'instaladora', nombre: empresa.nombre, municipio: empresa.municipio, lat: empresa.lat, lng: empresa.lng }} />
+            )}
             {enlaceMapa ? (
               <Link className="boton-secundario-claro" to={`/mapa?empresa=${encodeURIComponent(empresa.id)}`}>
                 Ver en el mapa

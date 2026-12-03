@@ -10,6 +10,7 @@ import { distanciaKm } from '../empresas/distancia';
 import { tieneUbicacion } from '../empresas/tipos';
 import type { EmpresaMapa } from '../mapa/tipos';
 import { provinciaDe, type Provincia } from '../mapa/provincia';
+import { useRuta } from '../ruta/ruta';
 
 const MAX_RESULTADOS = 8;
 type Capa = 'instaladoras' | 'constructoras' | 'obras';
@@ -87,6 +88,7 @@ export default function MapaPage() {
   const [posicion, setPosicion] = useState<PosicionUsuario | null>(null);
   const [buscandoGps, setBuscandoGps] = useState(false);
   const [aviso, setAviso] = useState('');
+  const { paradas } = useRuta();
 
   const filtradas = useMemo(() => buscarEmpresas(empresasMapa, consulta), [empresasMapa, consulta]);
   const hayConsulta = consulta.trim() !== '';
@@ -231,6 +233,9 @@ export default function MapaPage() {
         />
 
         <div className="mapa-botones">
+          <Link className="boton-mapa" to="/ruta">
+            🧭 Ruta{paradas.length > 0 && ` (${paradas.filter((p) => !p.hecha).length})`}
+          </Link>
           <Link className="boton-mapa" to="/empresas?cercanas=1">
             Cercanas
           </Link>

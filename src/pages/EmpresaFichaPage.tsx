@@ -10,6 +10,7 @@ import { ContactosEmpresa } from '../comercial/componentes/ContactosEmpresa';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { Notas } from '../comercial/componentes/Notas';
 import { Recordatorios } from '../comercial/componentes/Recordatorios';
+import { BotonRuta } from '../ruta/BotonRuta';
 import { enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 import type { Ubicacion } from '../comercial/tipos';
 
@@ -191,6 +192,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
             Cómo llegar (Google Maps)
           </a>
         )}
+        {v.ubicacion && <BotonRuta parada={{ id: v.id, tipo, nombre: v.nombre, municipio: v.municipio, lat: v.ubicacion.lat, lng: v.ubicacion.lng }} />}
         <div className="botones-dos">
           {v.ubicacion && (
             <Link className="boton-secundario-claro" to={`/mapa?${tipo === 'constructora' ? 'constructora' : 'empresa'}=${encodeURIComponent(v.id)}`}>

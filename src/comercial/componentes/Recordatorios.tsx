@@ -4,6 +4,7 @@ import { useComercialOpcional } from '../ComercialContext';
 import { eliminarRecordatorio, guardarRecordatorio } from '../repositorio';
 import { ahoraLocal, enlaceCalendario, formatoLocal, textoFecha, vencido } from '../recordatorios';
 import type { Recordatorio, TipoRecordatorio } from '../tipos';
+import { BotonDictar } from './BotonDictar';
 
 const FALLO = 'No se ha podido guardar. Comprueba la conexión.';
 
@@ -204,6 +205,7 @@ function FormRecordatorio({
       <div className="campo">
         <label htmlFor="rec-mensaje">Mensaje</label>
         <textarea id="rec-mensaje" rows={3} placeholder="Ej.: Hablar con el jefe de obra sobre el alumbrado del garaje" value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
+        <BotonDictar texto={mensaje} onTexto={setMensaje} />
       </div>
       <div className="fila-campos">
         <div className="campo">
