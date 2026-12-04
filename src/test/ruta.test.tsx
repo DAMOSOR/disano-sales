@@ -215,6 +215,24 @@ describe('ruta sugerida: cálculo', () => {
     expect(r[0].motivos).toContainEqual({ tipo: 'sin-notas', texto: 'Sin notas todavía' });
   });
 
+  it('por tipo de ruta: solo obras, instaladoras o constructoras, con o sin obra', () => {
+    const r = (tipo: OpcionesSugerencia['tipo']) => sugerirRuta(base(), op({ tipo, radioKm: 250 }));
+    expect(claves(r('obras')).sort()).toEqual(['obra:obra-a', 'obra:obra-b']);
+    expect(claves(r('instaladoras')).sort()).toEqual(['instaladora:inst-a', 'instaladora:suelta']);
+    expect(claves(r('instaladoras-obra'))).toEqual(['instaladora:inst-a']);
+    expect(r('instaladoras-obra')[0].motivos).toEqual([{ tipo: 'vinculada', texto: 'Trabaja en «PRUEBA Obra A»' }]);
+    expect(claves(r('constructoras'))).toEqual(['constructora:cons-lejos']);
+    expect(r('constructoras-obra')[0].motivos).toEqual([{ tipo: 'vinculada', texto: 'Construye «PRUEBA Obra A»' }]);
+    expect(sugerirRuta({ ...base(), obras: [] }, op({ tipo: 'constructoras-obra', radioKm: 250 }))).toEqual([]);
+  });
+
+  it('las obras finalizadas o descartadas no se proponen ni cuentan como obra de la empresa', () => {
+    const datos = base();
+    datos.obras[0].estado = 'FINALIZADA';
+    expect(claves(sugerirRuta(datos, op()))).not.toContain('obra:obra-a');
+    expect(sugerirRuta(datos, op({ tipo: 'instaladoras-obra' }))).toEqual([]);
+  });
+
   it('centro de un municipio a partir de lo que hay en él', () => {
     expect(centroMunicipio(base().candidatas, 'paterna')).toEqual({ lat: 39.5025, lng: -0.4025 });
     expect(centroMunicipio(base().candidatas, 'Sueca')).toBeNull();
@@ -266,6 +284,21 @@ describe('ruta sugerida: pantalla', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancelar' }));
     fireEvent.click(within(panel).getByRole('button', { name: '+ Añadir a la mía' }));
     expect(leerRuta().map((x) => x.id)).toEqual(['mia', 'i1']);
+  });
+
+  it('se elige el tipo de ruta y el radio llega a 250 km', async () => {
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '250' } });
+    fireEvent.click(within(panel).getByRole('button', { name: '🏗️ Obras' }));
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Sugerida 1: PRUEBA Obra Lejana']);
+
+    fireEvent.click(within(panel).getByRole('button', { name: '⚡ Instaladoras con obra' }));
+    expect(within(panel).queryByRole('listitem', { name: /^Sugerida/ })).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    expect(within(panel).getByRole('alert')).toHaveTextContent('No hay instaladoras con obra con ubicación');
   });
 
   it('desde un municipio: hay que elegirlo', async () => {

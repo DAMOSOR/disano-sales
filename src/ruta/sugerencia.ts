@@ -16,10 +16,13 @@ export interface Prioridades {
   sinNotas: boolean;
   vinculadas: boolean;
 }
+/** Qué se visita: de todo un poco, o solo un tipo. «con obra» = vinculadas a alguna obra dada de alta. */
+export type TipoRuta = 'todo' | 'obras' | 'instaladoras' | 'instaladoras-obra' | 'constructoras' | 'constructoras-obra';
+
 export interface DatosSugerencia {
   /** Obras, constructoras e instaladoras con coordenadas. */
   candidatas: Parada[];
-  obras: Array<Pick<Obra, 'id' | 'nombre' | 'constructoraIds' | 'instaladoraIds'>>;
+  obras: Array<Pick<Obra, 'id' | 'nombre' | 'constructoraIds' | 'instaladoraIds'> & Partial<Pick<Obra, 'estado'>>>;
   recordatorios: Recordatorio[];
   /** Fecha (ms) de la última nota, por clave "tipo:id". */
   ultimaNota: Map<string, number>;
@@ -29,6 +32,8 @@ export interface OpcionesSugerencia {
   /** null = toda la zona. */
   radioKm: number | null;
   paradas: number;
+  /** Sin indicar = 'todo'. */
+  tipo?: TipoRuta;
   prioridades: Prioridades;
   ahora: Date;
   /** Claves "tipo:id" que no se deben proponer (descartadas o ya sugeridas). */
@@ -39,6 +44,17 @@ const DIA = 24 * 60 * 60 * 1000;
 const MES = 30 * DIA;
 /** Una empresa de la obra se lleva a la ruta si está a menos de esto de la obra. */
 export const RADIO_VINCULADA_KM = 10;
+
+/** Obras a las que está vinculada cada empresa, por clave "tipo:id". Cuentan aunque la obra no tenga ubicación. */
+function obrasPorEmpresa(obras: DatosSugerencia['obras']): Map<string, string[]> {
+  const mapa = new Map<string, string[]>();
+  for (const o of obras) {
+    for (const k of [...(o.constructoraIds ?? []).map((id) => `constructora:${id}`), ...(o.instaladoraIds ?? []).map((id) => `instaladora:${id}`)]) {
+      mapa.set(k, [...(mapa.get(k) ?? []), o.nombre]);
+    }
+  }
+  return mapa;
+}
 
 /** "mañana 10:00" / "vie 12 dic, 09:00" */
 function cuando(fecha: string, ahora: Date): string {
@@ -61,7 +77,17 @@ export function sugerirRuta(datos: DatosSugerencia, op: OpcionesSugerencia): Par
   const radio = op.radioKm ?? Infinity;
   const ahora = formatoLocal(op.ahora);
   const pronto = formatoLocal(new Date(op.ahora.getTime() + 2 * DIA));
-  const porClave = new Map(datos.candidatas.map((c) => [claveParada(c), c]));
+  const tipo = op.tipo ?? 'todo';
+  const conObra = tipo.endsWith('-obra');
+  // Las obras finalizadas o descartadas no se proponen ni cuentan como obra de una empresa.
+  const cerrada = (o: { estado?: string }) => o.estado === 'FINALIZADA' || o.estado === 'DESCARTADA';
+  const obras = datos.obras.filter((o) => !cerrada(o));
+  const cerradas = new Set(datos.obras.filter(cerrada).map((o) => `obra:${o.id}`));
+  const obrasDe = obrasPorEmpresa(obras);
+  const candidatas = datos.candidatas.filter(
+    (c) => !cerradas.has(claveParada(c)) && (tipo === 'todo' || (tipo.startsWith(c.tipo) && (!conObra || obrasDe.has(claveParada(c))))),
+  );
+  const porClave = new Map(candidatas.map((c) => [claveParada(c), c]));
 
   // Vínculos obra ↔ constructora/instaladora (solo los que tienen ubicación).
   const vinculos = new Map<string, Array<{ clave: string; texto: string }>>();
@@ -69,7 +95,7 @@ export function sugerirRuta(datos: DatosSugerencia, op: OpcionesSugerencia): Par
     if (!porClave.has(a) || !porClave.has(b)) return;
     vinculos.set(a, [...(vinculos.get(a) ?? []), { clave: b, texto }]);
   };
-  for (const o of datos.obras) {
+  for (const o of obras) {
     const obra = `obra:${o.id}`;
     for (const [tipo, ids] of [
       ['constructora', o.constructoraIds],
@@ -93,7 +119,7 @@ export function sugerirRuta(datos: DatosSugerencia, op: OpcionesSugerencia): Par
   }
 
   const cerca = (a: Parada, b: { lat: number; lng: number }) => distanciaKm(a.lat, a.lng, b.lat, b.lng);
-  const puntuadas = datos.candidatas
+  const puntuadas = candidatas
     .filter((c) => !op.excluir?.has(claveParada(c)))
     .map((c) => ({ c, km: cerca(c, salida) }))
     .filter(({ km }) => km <= radio)
@@ -124,6 +150,11 @@ export function sugerirRuta(datos: DatosSugerencia, op: OpcionesSugerencia): Par
             motivos.push({ tipo: 'sin-notas', texto: `Última nota hace ${meses} meses` });
           }
         }
+      }
+      if (conObra) {
+        const [primera, ...otras] = obrasDe.get(clave) ?? [];
+        const texto = `${c.tipo === 'constructora' ? 'Construye' : 'Trabaja en'} «${primera}»`;
+        motivos.push({ tipo: 'vinculada', texto: otras.length ? `${texto} y ${otras.length} más` : texto });
       }
       if (prioridades.vinculadas) {
         // Una obra con sus empresas cerca vale más: se visitan de una vez.

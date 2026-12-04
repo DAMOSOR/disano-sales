@@ -690,6 +690,7 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .sugerir-cabecera h2 { margin: 0; font-size: 18px; }
 .sugerir .filtros { justify-content: flex-start; }
 .sugerir .filtro { min-height: 40px; }
+.sugerir-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sugerir-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sugerir .lista-ruta { margin-top: 0; }
 .motivos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

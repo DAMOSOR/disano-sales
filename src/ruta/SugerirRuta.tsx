@@ -5,7 +5,7 @@ import { fechasUltimaNota } from '../comercial/repositorio';
 import { distanciaKm, formatearDistancia } from '../empresas/distancia';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
-import { centroMunicipio, sugerirRuta, type ParadaSugerida, type Prioridades } from './sugerencia';
+import { centroMunicipio, sugerirRuta, type ParadaSugerida, type Prioridades, type TipoRuta } from './sugerencia';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
 const ICONO = { obra: '🏗️', constructora: '🏢', instaladora: '⚡' } as const;
@@ -13,7 +13,19 @@ const RADIOS: Array<[number | null, string]> = [
   [10, '10 km'],
   [25, '25 km'],
   [50, '50 km'],
+  [100, '100 km'],
+  [150, '150 km'],
+  [200, '200 km'],
+  [250, '250 km'],
   [null, 'Toda la zona'],
+];
+const TIPOS: Array<[TipoRuta, string, string]> = [
+  ['todo', '🔀 De todo', 'obras ni empresas'],
+  ['obras', '🏗️ Obras', 'obras'],
+  ['instaladoras', '⚡ Instaladoras', 'instaladoras'],
+  ['instaladoras-obra', '⚡ Instaladoras con obra', 'instaladoras con obra'],
+  ['constructoras', '🏢 Constructoras', 'constructoras'],
+  ['constructoras-obra', '🏢 Constructoras con obra', 'constructoras con obra'],
 ];
 const PRIORIDADES: Array<[keyof Prioridades, string]> = [
   ['recordatorios', '🔔 Recordatorios'],
@@ -27,6 +39,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   const { obras, recordatorios } = useComercial();
   const { paradas, cambiar } = useRuta();
   const [abierto, setAbierto] = useState(false);
+  const [tipo, setTipo] = useState<TipoRuta>('todo');
   const [desde, setDesde] = useState<'gps' | 'municipio'>('gps');
   const [municipio, setMunicipio] = useState('');
   const [radio, setRadio] = useState<number | null>(25);
@@ -86,10 +99,10 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
       const fuera = otra ? new Set([...excluir, ...(sugeridas ?? []).map(claveParada)]) : new Set<string>();
       const lista = sugerirRuta(
         { candidatas, obras, recordatorios, ultimaNota: notas ?? new Map() },
-        { salida: punto, radioKm: radio, paradas: cuantas, prioridades: prio, ahora: new Date(), excluir: fuera },
+        { salida: punto, radioKm: radio, paradas: cuantas, tipo, prioridades: prio, ahora: new Date(), excluir: fuera },
       );
       if (lista.length === 0) {
-        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : 'No hay obras ni empresas con ubicación en ese radio. Prueba con uno mayor.');
+        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : `No hay ${TIPOS.find(([t]) => t === tipo)![2]} con ubicación en ese radio. Prueba con uno mayor.`);
         if (!otra) setSugeridas(null);
         return;
       }
@@ -101,6 +114,13 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
     }
   };
 
+  // Al cambiar de tipo, la lista anterior ya no corresponde.
+  const elegirTipo = (t: TipoRuta) => {
+    setTipo(t);
+    setSugeridas(null);
+    setConfirmar(false);
+    setAviso('');
+  };
   const terminar = () => {
     setSugeridas(null);
     setExcluir(new Set());
@@ -145,6 +165,14 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
       </div>
       <small className="ayuda">Según tus obras, sus empresas y tus recordatorios. Solo entra lo que tiene ubicación en el mapa.</small>
 
+      <div className="sugerir-tipos" role="group" aria-label="Tipo de ruta">
+        {TIPOS.map(([t, texto]) => (
+          <button key={t} type="button" disabled={calculando} className={`filtro ${tipo === t ? 'filtro-activo' : ''}`} aria-pressed={tipo === t} onClick={() => elegirTipo(t)}>
+            {texto}
+          </button>
+        ))}
+      </div>
+
       <div className="filtros" role="group" aria-label="Salir desde">
         <button type="button" className={`filtro ${desde === 'gps' ? 'filtro-activo' : ''}`} aria-pressed={desde === 'gps'} onClick={() => setDesde('gps')}>
           📍 Donde estoy
@@ -185,7 +213,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
         </label>
       </div>
       <div className="filtros" role="group" aria-label="Dar prioridad a">
-        {PRIORIDADES.map(([k, t]) => (
+        {PRIORIDADES.filter(([k]) => k !== 'vinculadas' || tipo === 'todo').map(([k, t]) => (
           <button key={k} type="button" className={`filtro ${prioridades[k] ? 'filtro-activo' : ''}`} aria-pressed={prioridades[k]} onClick={() => setPrioridades((p) => ({ ...p, [k]: !p[k] }))}>
             {t}
           </button>
