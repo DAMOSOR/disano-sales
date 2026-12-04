@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useComercial } from '../comercial/ComercialContext';
 import { fechasUltimaNota } from '../comercial/repositorio';
+import { useEmpresas } from '../empresas/EmpresasContext';
 import { distanciaKm, formatearDistancia } from '../empresas/distancia';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
@@ -36,7 +37,8 @@ const sinMotivos = ({ motivos: _m, ...p }: ParadaSugerida): Parada => (void _m, 
 
 /** «✨ Sugerir ruta»: propone paradas según tus obras, sus empresas y tus recordatorios. */
 export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
-  const { obras, recordatorios } = useComercial();
+  const { obras, constructoras, recordatorios } = useComercial();
+  const { empresas } = useEmpresas();
   const { paradas, cambiar } = useRuta();
   const [abierto, setAbierto] = useState(false);
   const [tipo, setTipo] = useState<TipoRuta>('todo');
@@ -57,6 +59,14 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
     () => [...new Set(candidatas.map((c) => c.municipio?.trim()).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b, 'es')),
     [candidatas],
   );
+
+  /** Constructoras e instaladoras de una obra, tengan o no ubicación en el mapa. */
+  const empresasDeObra = (id: string): string[] => {
+    const obra = obras.find((o) => o.id === id);
+    const nombres = (ids: string[] | undefined, lista: Array<{ id: string; nombre: string }>, icono: string) =>
+      (ids ?? []).flatMap((x) => lista.filter((e) => e.id === x).map((e) => `${icono} ${e.nombre}`));
+    return [...nombres(obra?.constructoraIds, constructoras, ICONO.constructora), ...nombres(obra?.instaladoraIds, empresas, ICONO.instaladora)];
+  };
 
   const calcular = async (otra: boolean) => {
     setAviso('');
@@ -236,6 +246,9 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
           <ol className="lista-ruta" aria-label="Paradas sugeridas">
             {sugeridas.map((p, i) => {
               const anterior = i > 0 ? sugeridas[i - 1] : salida;
+              const susEmpresas = p.tipo === 'obra' ? empresasDeObra(p.id) : [];
+              // En una obra ya se ven todas sus empresas: no se repite «Obra de …».
+              const motivos = susEmpresas.length ? p.motivos.filter((m) => m.tipo !== 'vinculada') : p.motivos;
               return (
                 <li key={claveParada(p)} className="parada" aria-label={`Sugerida ${i + 1}: ${p.nombre}`}>
                   <div className="parada-cabecera">
@@ -247,11 +260,16 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
                       <small>
                         {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'la salida'}`].filter(Boolean).join(' · ')}
                       </small>
-                      {p.motivos.length > 0 && (
+                      {motivos.length + susEmpresas.length > 0 && (
                         <div className="motivos">
-                          {p.motivos.map((m) => (
+                          {motivos.map((m) => (
                             <span key={m.texto} className={`motivo motivo-${m.tipo}`}>
                               {m.texto}
+                            </span>
+                          ))}
+                          {susEmpresas.map((e) => (
+                            <span key={e} className="motivo motivo-vinculada">
+                              {e}
                             </span>
                           ))}
                         </div>

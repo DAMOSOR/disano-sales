@@ -9,14 +9,14 @@ import { centroMunicipio, sugerirRuta, type DatosSugerencia, type OpcionesSugere
 // ---------- Datos ficticios solo para pruebas ----------
 vi.mock('../comercial/ComercialContext', () => ({
   useComercial: () => ({
-    obras: [{ id: 'o1', nombre: 'PRUEBA Obra Lejana', municipio: 'Castelló', ubicacion: { lat: 39.98, lng: -0.05, origen: 'x' }, constructoraIds: [], instaladoraIds: [], jefeObraIds: [] }],
-    constructoras: [],
+    obras: [{ id: 'o1', nombre: 'PRUEBA Obra Lejana', municipio: 'Castelló', ubicacion: { lat: 39.98, lng: -0.05, origen: 'x' }, constructoraIds: ['c1'], instaladoraIds: ['i2'], jefeObraIds: [] }],
+    constructoras: [{ id: 'c1', nombre: 'PRUEBA Constructora Uno' }],
     recordatorios: [],
   }),
   useComercialOpcional: () => null,
 }));
 vi.mock('../empresas/EmpresasContext', () => ({
-  useEmpresas: () => ({ empresas: [{ id: 'i1', nombre: 'PRUEBA Instaladora Cerca', municipio: 'València', lat: 39.47, lng: -0.37 }] }),
+  useEmpresas: () => ({ empresas: [{ id: 'i1', nombre: 'PRUEBA Instaladora Cerca', municipio: 'València', lat: 39.47, lng: -0.37 }, { id: 'i2', nombre: 'PRUEBA Instaladora Sin Mapa' }] }),
 }));
 const notasFalsas = vi.hoisted(() => ({ mapa: new Map<string, number>() }));
 vi.mock('../comercial/repositorio', () => ({ fechasUltimaNota: async () => notasFalsas.mapa }));
@@ -294,6 +294,9 @@ describe('ruta sugerida: pantalla', () => {
     fireEvent.click(within(panel).getByRole('button', { name: '🏗️ Obras' }));
     await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
     expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Sugerida 1: PRUEBA Obra Lejana']);
+    // La obra dice qué empresas la llevan, aunque no estén en el mapa.
+    expect(within(panel).getByText('🏢 PRUEBA Constructora Uno')).toBeInTheDocument();
+    expect(within(panel).getByText('⚡ PRUEBA Instaladora Sin Mapa')).toBeInTheDocument();
 
     fireEvent.click(within(panel).getByRole('button', { name: '⚡ Instaladoras con obra' }));
     expect(within(panel).queryByRole('listitem', { name: /^Sugerida/ })).not.toBeInTheDocument();
