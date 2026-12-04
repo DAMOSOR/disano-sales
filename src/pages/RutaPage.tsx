@@ -8,6 +8,7 @@ import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { enlaceComoLlegar } from '../mapa/busqueda';
 import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { SugerirRuta } from '../ruta/SugerirRuta';
+import { useEmpresasDeObra } from '../ruta/empresasDeObra';
 import { claveParada, enlacesGoogleMaps, kmTotales, ordenarPorCercania, PARADAS_POR_TRAMO, useRuta, type Parada } from '../ruta/ruta';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
@@ -18,6 +19,7 @@ export default function RutaPage() {
   const { paradas, cambiar, alternar } = useRuta();
   const { obras, constructoras } = useComercial();
   const { empresas } = useEmpresas();
+  const empresasDeObra = useEmpresasDeObra();
   const [salida, setSalida] = useState<{ lat: number; lng: number } | null>(null);
   const [buscandoGps, setBuscandoGps] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -105,6 +107,7 @@ export default function RutaPage() {
         <ol className="lista-ruta" aria-label="Paradas">
           {paradas.map((p, i) => {
             const anterior = i > 0 ? paradas[i - 1] : salida;
+            const susEmpresas = p.tipo === 'obra' ? empresasDeObra(p.id) : [];
             return (
               <li key={claveParada(p)} className={`parada ${p.hecha ? 'parada-hecha' : ''}`} aria-label={`Parada ${i + 1}: ${p.nombre}`}>
                 <div className="parada-cabecera">
@@ -116,6 +119,15 @@ export default function RutaPage() {
                     <small>
                       {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'donde estás'}`].filter(Boolean).join(' · ')}
                     </small>
+                    {susEmpresas.length > 0 && (
+                      <div className="motivos">
+                        {susEmpresas.map((e) => (
+                          <span key={e} className="motivo motivo-vinculada">
+                            {e}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="parada-acciones">

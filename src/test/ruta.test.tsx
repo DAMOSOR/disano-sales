@@ -85,6 +85,8 @@ describe('ruta del día: pantallas', () => {
     anadir('cerca', /PRUEBA Instaladora Cerca/);
     let paradas = screen.getAllByRole('listitem', { name: /^Parada/ });
     expect(paradas[0]).toHaveAccessibleName('Parada 1: PRUEBA Obra Lejana');
+    expect(within(paradas[0]).getByText('🏢 PRUEBA Constructora Uno')).toBeInTheDocument();
+    expect(within(paradas[0]).getByText('⚡ PRUEBA Instaladora Sin Mapa')).toBeInTheDocument();
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Ordenar por cercanía/ })));
     paradas = screen.getAllByRole('listitem', { name: /^Parada/ });

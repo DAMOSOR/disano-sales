@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useComercial } from '../comercial/ComercialContext';
 import { fechasUltimaNota } from '../comercial/repositorio';
-import { useEmpresas } from '../empresas/EmpresasContext';
 import { distanciaKm, formatearDistancia } from '../empresas/distancia';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
+import { useEmpresasDeObra } from './empresasDeObra';
 import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
 import { centroMunicipio, sugerirRuta, type ParadaSugerida, type Prioridades, type TipoRuta } from './sugerencia';
 
@@ -37,8 +37,8 @@ const sinMotivos = ({ motivos: _m, ...p }: ParadaSugerida): Parada => (void _m, 
 
 /** «✨ Sugerir ruta»: propone paradas según tus obras, sus empresas y tus recordatorios. */
 export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
-  const { obras, constructoras, recordatorios } = useComercial();
-  const { empresas } = useEmpresas();
+  const { obras, recordatorios } = useComercial();
+  const empresasDeObra = useEmpresasDeObra();
   const { paradas, cambiar } = useRuta();
   const [abierto, setAbierto] = useState(false);
   const [tipo, setTipo] = useState<TipoRuta>('todo');
@@ -59,14 +59,6 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
     () => [...new Set(candidatas.map((c) => c.municipio?.trim()).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b, 'es')),
     [candidatas],
   );
-
-  /** Constructoras e instaladoras de una obra, tengan o no ubicación en el mapa. */
-  const empresasDeObra = (id: string): string[] => {
-    const obra = obras.find((o) => o.id === id);
-    const nombres = (ids: string[] | undefined, lista: Array<{ id: string; nombre: string }>, icono: string) =>
-      (ids ?? []).flatMap((x) => lista.filter((e) => e.id === x).map((e) => `${icono} ${e.nombre}`));
-    return [...nombres(obra?.constructoraIds, constructoras, ICONO.constructora), ...nombres(obra?.instaladoraIds, empresas, ICONO.instaladora)];
-  };
 
   const calcular = async (otra: boolean) => {
     setAviso('');
