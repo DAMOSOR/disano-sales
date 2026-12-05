@@ -716,3 +716,5 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 /* En los botones con flex se pierde el espacio entre icono y texto. */
 :is(button, a) > .icono:first-child { margin-right: 4px; }
 .nav-boton .icono-cuadro { width: 32px; height: 32px; }
+/* Iconos de la cabecera (ruta y campana) en blanco sobre el azul. */
+.cabecera .boton-campana, .cabecera .boton-campana:visited { color: #fff; }
