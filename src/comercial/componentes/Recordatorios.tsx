@@ -5,6 +5,7 @@ import { eliminarRecordatorio, guardarRecordatorio } from '../repositorio';
 import { ahoraLocal, enlaceCalendario, formatoLocal, textoFecha, vencido } from '../recordatorios';
 import type { Recordatorio, TipoRecordatorio } from '../tipos';
 import { BotonDictar } from './BotonDictar';
+import { Icono } from '../../components/Icono';
 
 const FALLO = 'No se ha podido guardar. Comprueba la conexión.';
 
@@ -49,7 +50,7 @@ export function Recordatorios({ entidadTipo, entidadId, nombre }: { entidadTipo:
 
   return (
     <section className="bloque bloque-recordatorios" aria-label="Recordatorios">
-      <h2>🔔 Recordatorios ({pendientes.length})</h2>
+      <h2 className="con-icono"><Icono nombre="recordatorio" cuadro /> Recordatorios ({pendientes.length})</h2>
       {pendientes.length === 0 && editando === null && <p className="nota">Sin recordatorios pendientes.</p>}
       {pendientes.length > 0 && (
         <ul className="lista-recordatorios" aria-label="Recordatorios pendientes">
@@ -149,11 +150,11 @@ export function ItemRecordatorio({
       ) : (
         <div className="recordatorio-acciones">
           <button type="button" className="boton-secundario-claro" onClick={onHecho}>
-            {r.hecho ? '↩ Pendiente' : '✓ Hecho'}
+            {r.hecho ? <><Icono nombre="deshacer" /> Pendiente</> : <><Icono nombre="hecho" /> Hecho</>}
           </button>
           {!r.hecho && (
             <a className="boton-secundario-claro" href={enlaceCalendario(r, nombre)} target="_blank" rel="noreferrer">
-              📅 Al calendario
+              <Icono nombre="calendario" /> Al calendario
             </a>
           )}
           {onEditar && (

@@ -463,7 +463,7 @@ describe('obra (rediseño)', () => {
     preparar();
     enRuta('/obras/o1', '/obras/:id', <ObraPage />);
     const constructora = screen.getByRole('group', { name: 'Constructora PRUEBA Construcciones Alfa' });
-    fireEvent.click(within(constructora).getByRole('button', { name: '📱 De mis contactos' }));
+    fireEvent.click(within(constructora).getByRole('button', { name: 'De mis contactos' }));
     const vcf = ['BEGIN:VCARD', 'FN:PRUEBA Ana', 'TEL:611222333', 'END:VCARD', 'BEGIN:VCARD', 'FN:PRUEBA Eva', 'TEL:622333444', 'END:VCARD'].join(String.fromCharCode(13, 10));
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([vcf], 'c.vcf', { type: 'text/vcard' })] } });
@@ -627,7 +627,7 @@ describe('ubicación marcada en el mapa', () => {
   it('mover el punto de una obra se guarda aunque la dirección no cambie', async () => {
     estadoComercial.obras = [{ ...OBRA, provincia: 'Valencia', ubicacion: { lat: 39.5, lng: -0.5, origen: 'Marcada en el mapa' } }];
     enRuta('/obras/o1', '/obras/:id', <ObraPage />);
-    expect(screen.getByText('📍 Punto marcado en el mapa: 39.500000, -0.500000')).toBeInTheDocument();
+    expect(screen.getByText('Punto marcado en el mapa: 39.500000, -0.500000')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     fireEvent.click(screen.getByRole('button', { name: /Cambiar punto en el mapa/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Tocar punto de prueba' }));
@@ -674,8 +674,8 @@ describe('recordatorios', () => {
     enRuta('/obras/o1', '/obras/:id', <ObraPage />);
     const item = screen.getByRole('listitem', { name: 'Recordatorio: PRUEBA llamar al jefe de obra' });
     expect(item).toHaveTextContent('Toca ya');
-    expect(within(item).getByRole('link', { name: '📅 Al calendario' }).getAttribute('href')).toContain('calendar.google.com');
-    fireEvent.click(within(item).getByRole('button', { name: '✓ Hecho' }));
+    expect(within(item).getByRole('link', { name: 'Al calendario' }).getAttribute('href')).toContain('calendar.google.com');
+    fireEvent.click(within(item).getByRole('button', { name: 'Hecho' }));
     await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
     expect(guardado.llamadas[0]).toMatchObject({ coleccion: 'recordatorios', id: 'r1', datos: { hecho: true } });
   });

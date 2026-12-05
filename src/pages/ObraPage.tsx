@@ -14,6 +14,7 @@ import { Notas } from '../comercial/componentes/Notas';
 import { Recordatorios } from '../comercial/componentes/Recordatorios';
 import { BotonRuta } from '../ruta/BotonRuta';
 import { enlaceComoLlegar, enlaceTelefono } from '../mapa/busqueda';
+import { Icono } from '../components/Icono';
 
 type TipoEmpresa = 'constructora' | 'instaladora';
 const CAMPO = { constructora: 'constructoraIds', instaladora: 'instaladoraIds' } as const;
@@ -131,8 +132,8 @@ export default function ObraPage() {
     const opciones = (tipo === 'constructora' ? constructoras : empresas).filter((x) => !ids.includes(x.id));
     return (
       <section className={`bloque seccion-${tipo}`} aria-label={`${plural} de la obra`}>
-        <h2>
-          {tipo === 'constructora' ? '🏢' : '⚡'} {plural} ({ids.length})
+        <h2 className="con-icono">
+          <Icono nombre={tipo} cuadro /> {plural} ({ids.length})
         </h2>
         {ids.length === 0 && <p className="nota">{tipo === 'constructora' ? 'Sin constructora asignada.' : 'Sin instaladora adjudicada.'}</p>}
         {ids.map((eid) => (
@@ -175,7 +176,7 @@ export default function ObraPage() {
       {unirDireccion(o) && <p className="direccion-linea">{unirDireccion(o)}</p>}
       {o.ubicacion?.origen.startsWith('Marcada') && (
         <p className="nota">
-          📍 Punto marcado en el mapa: {o.ubicacion.lat.toFixed(6)}, {o.ubicacion.lng.toFixed(6)}
+          <Icono nombre="lugar" /> Punto marcado en el mapa: {o.ubicacion.lat.toFixed(6)}, {o.ubicacion.lng.toFixed(6)}
         </p>
       )}
       <div className="ficha-botones">
@@ -279,10 +280,10 @@ function BloqueEmpresa({ obra, tipo, empresaId, nombre, onFallo }: { obra: Obra;
         {asignados.map((k) => (
           <li key={k.id}>
             <span className="jefe-nombre">{k.nombre}</span>
-            {k.telefonos[0] && <a href={enlaceTelefono(k.telefonos[0])} aria-label={`Llamar a ${k.nombre}`}>📞</a>}
-            {k.emails[0] && <a href={`mailto:${k.emails[0]}`} aria-label={`Correo a ${k.nombre}`}>✉️</a>}
+            {k.telefonos[0] && <a href={enlaceTelefono(k.telefonos[0])} aria-label={`Llamar a ${k.nombre}`}><Icono nombre="telefono" /></a>}
+            {k.emails[0] && <a href={`mailto:${k.emails[0]}`} aria-label={`Correo a ${k.nombre}`}><Icono nombre="correo" /></a>}
             <button type="button" className="enlace-boton" aria-label={`Quitar a ${k.nombre} de esta obra`} onClick={() => void hacer(quitarJefesObra(obra.id, [k.id]))}>
-              ✕
+              <Icono nombre="cerrar" />
             </button>
           </li>
         ))}
@@ -304,7 +305,7 @@ function BloqueEmpresa({ obra, tipo, empresaId, nombre, onFallo }: { obra: Obra;
       ) : (
         <div className="botones-fila">
           <button type="button" className="boton-secundario-claro" onClick={() => setModo('importar')}>
-            📱 De mis contactos
+            <Icono nombre="movil" /> De mis contactos
           </button>
           <button type="button" className="boton-secundario-claro" onClick={() => setModo('mano')}>
             + Jefe a mano

@@ -10,9 +10,10 @@ import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { SugerirRuta } from '../ruta/SugerirRuta';
 import { useEmpresasDeObra } from '../ruta/empresasDeObra';
 import { claveParada, enlacesGoogleMaps, kmTotales, ordenarPorCercania, PARADAS_POR_TRAMO, useRuta, type Parada } from '../ruta/ruta';
+import { Icono } from '../components/Icono';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
-const ICONO = { obra: '🏗️', constructora: '🏢', instaladora: '⚡' } as const;
+const TIPO = { obra: 'Obra', constructora: 'Constructora', instaladora: 'Instaladora' } as const;
 
 /** Ruta del día: paradas en orden, ordenadas por cercanía y abiertas en Google Maps. */
 export default function RutaPage() {
@@ -39,7 +40,7 @@ export default function RutaPage() {
     () =>
       candidatas
         .filter((p) => !enRuta.has(claveParada(p)))
-        .map((p) => ({ id: claveParada(p), nombre: `${ICONO[p.tipo]} ${p.nombre}`, municipio: p.municipio })),
+        .map((p) => ({ id: claveParada(p), nombre: p.nombre, municipio: [TIPO[p.tipo], p.municipio].filter(Boolean).join(' · ') })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [candidatas, paradas],
   );
@@ -72,10 +73,10 @@ export default function RutaPage() {
 
   return (
     <section className="pagina">
-      <h1>🧭 Ruta del día</h1>
+      <h1 className="con-icono"><Icono nombre="ruta" cuadro /> Ruta del día</h1>
       {paradas.length === 0 ? (
         <p className="nota">
-          Aún no hay paradas. Añádelas aquí abajo, desde el <Link to="/mapa">mapa</Link> o desde la ficha de una obra o empresa con «🧭 Añadir a la ruta».
+          Aún no hay paradas. Añádelas aquí abajo, desde el <Link to="/mapa">mapa</Link> o desde la ficha de una obra o empresa con «Añadir a la ruta».
         </p>
       ) : (
         <p className="nota">
@@ -91,12 +92,12 @@ export default function RutaPage() {
         <div className="botones-fila">
           {enlaces.map((url, i) => (
             <a key={url} className="boton boton-enlace" href={url} target="_blank" rel="noopener noreferrer">
-              ▶ Abrir en Google Maps{enlaces.length > 1 ? ` · tramo ${i + 1} (paradas ${i * PARADAS_POR_TRAMO + 1}–${Math.min((i + 1) * PARADAS_POR_TRAMO, pendientes)})` : ''}
+              <Icono nombre="abrir" /> Abrir en Google Maps{enlaces.length > 1 ? ` · tramo ${i + 1} (paradas ${i * PARADAS_POR_TRAMO + 1}–${Math.min((i + 1) * PARADAS_POR_TRAMO, pendientes)})` : ''}
             </a>
           ))}
           {pendientes > 1 && (
             <button type="button" className="boton-secundario-claro" disabled={buscandoGps} onClick={() => void ordenar()}>
-              {buscandoGps ? 'Buscando tu ubicación…' : '📍 Ordenar por cercanía desde donde estoy'}
+              {buscandoGps ? 'Buscando tu ubicación…' : <><Icono nombre="gps" /> Ordenar por cercanía desde donde estoy</>}
             </button>
           )}
         </div>
@@ -111,10 +112,10 @@ export default function RutaPage() {
             return (
               <li key={claveParada(p)} className={`parada ${p.hecha ? 'parada-hecha' : ''}`} aria-label={`Parada ${i + 1}: ${p.nombre}`}>
                 <div className="parada-cabecera">
-                  <span className="parada-numero">{p.hecha ? '✓' : i + 1}</span>
+                  <span className="parada-numero">{p.hecha ? <Icono nombre="hecho" /> : i + 1}</span>
                   <div className="parada-datos">
-                    <Link to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
-                      {ICONO[p.tipo]} {p.nombre}
+                    <Link className="con-icono" to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
+                      <Icono nombre={p.tipo} cuadro /> {p.nombre}
                     </Link>
                     <small>
                       {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'donde estás'}`].filter(Boolean).join(' · ')}
@@ -122,8 +123,8 @@ export default function RutaPage() {
                     {susEmpresas.length > 0 && (
                       <div className="motivos">
                         {susEmpresas.map((e) => (
-                          <span key={e} className="motivo motivo-vinculada">
-                            {e}
+                          <span key={e.nombre} className="motivo motivo-vinculada">
+                            <Icono nombre={e.tipo} tamano={14} /> {e.nombre}
                           </span>
                         ))}
                       </div>
@@ -141,10 +142,10 @@ export default function RutaPage() {
                     Ir
                   </a>
                   <button type="button" onClick={() => marcar(i)}>
-                    {p.hecha ? '↩ Pendiente' : '✓ Visitada'}
+                    {p.hecha ? <><Icono nombre="deshacer" /> Pendiente</> : <><Icono nombre="hecho" /> Visitada</>}
                   </button>
                   <button type="button" aria-label={`Quitar ${p.nombre} de la ruta`} onClick={() => alternar(p)}>
-                    ✕
+                    <Icono nombre="cerrar" />
                   </button>
                 </div>
               </li>

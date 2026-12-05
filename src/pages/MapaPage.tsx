@@ -11,6 +11,7 @@ import { tieneUbicacion } from '../empresas/tipos';
 import type { EmpresaMapa } from '../mapa/tipos';
 import { provinciaDe, type Provincia } from '../mapa/provincia';
 import { useRuta } from '../ruta/ruta';
+import { Icono } from '../components/Icono';
 
 const MAX_RESULTADOS = 8;
 type Capa = 'instaladoras' | 'constructoras' | 'obras';
@@ -220,12 +221,12 @@ export default function MapaPage() {
           <div className="mapa-botones">
             <Link className="accion-mapa" to="/ruta" aria-label={`Ruta del día: ${pendientesRuta} paradas`}>
               <span className="boton-redondo">
-                🧭{pendientesRuta > 0 && <span className="insignia">{pendientesRuta}</span>}
+                <Icono nombre="ruta" tamano={24} />{pendientesRuta > 0 && <span className="insignia">{pendientesRuta}</span>}
               </span>
               <small>Ruta</small>
             </Link>
             <Link className="accion-mapa" to="/empresas?cercanas=1" aria-label="Empresas cercanas">
-              <span className="boton-redondo">🎯</span>
+              <span className="boton-redondo"><Icono nombre="cercanas" tamano={24} /></span>
               <small>Cercanas</small>
             </Link>
             <button
@@ -244,9 +245,9 @@ export default function MapaPage() {
           <div className="mapa-nuevo">
             {menuNuevo && (
               <div className="mapa-nuevo-menu" role="menu" aria-label="Dar de alta">
-                <Link role="menuitem" to="/instaladoras/nueva">⚡ Instaladora</Link>
-                <Link role="menuitem" to="/constructoras/nueva">🏢 Constructora</Link>
-                <Link role="menuitem" to="/obras/nueva">🏗️ Obra</Link>
+                <Link role="menuitem" to="/instaladoras/nueva"><Icono nombre="instaladora" cuadro /> Instaladora</Link>
+                <Link role="menuitem" to="/constructoras/nueva"><Icono nombre="constructora" cuadro /> Constructora</Link>
+                <Link role="menuitem" to="/obras/nueva"><Icono nombre="obra" cuadro /> Obra</Link>
               </div>
             )}
             <button
@@ -256,7 +257,7 @@ export default function MapaPage() {
               aria-expanded={menuNuevo}
               onClick={() => setMenuNuevo((v) => !v)}
             >
-              {menuNuevo ? '✕' : '+'}
+              {menuNuevo ? <Icono nombre="cerrar" tamano={24} /> : '+'}
             </button>
           </div>
         )}

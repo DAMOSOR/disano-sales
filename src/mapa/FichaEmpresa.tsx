@@ -9,6 +9,7 @@ import {
 import { formatearDistancia } from '../empresas/distancia';
 import { tieneUbicacion, type Empresa } from '../empresas/tipos';
 import { BotonRuta } from '../ruta/BotonRuta';
+import { Icono } from '../components/Icono';
 
 interface Props {
   empresa: Empresa;
@@ -31,7 +32,7 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
       <div className="ficha-cabecera">
         <h2>{empresa.nombre}</h2>
         <button type="button" className="ficha-cerrar" onClick={onCerrar} aria-label="Cerrar ficha">
-          ✕
+          <Icono nombre="cerrar" />
         </button>
       </div>
       <p className={`etiqueta-tipo ${esObra ? 'tipo-obra' : esConstructora ? 'tipo-constructora' : 'tipo-instaladora'}`}>{esObra ? 'Obra' : esConstructora ? 'Constructora' : 'Instaladora eléctrica'}</p>

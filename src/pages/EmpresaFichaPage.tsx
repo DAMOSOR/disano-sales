@@ -13,6 +13,7 @@ import { Recordatorios } from '../comercial/componentes/Recordatorios';
 import { BotonRuta } from '../ruta/BotonRuta';
 import { enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 import type { Ubicacion } from '../comercial/tipos';
+import { Icono } from '../components/Icono';
 
 type Tipo = 'constructora' | 'instaladora';
 
@@ -184,7 +185,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
         <span className={`estado ${v.ubicacion ? 'estado-ok' : ''}`}>{v.ubicacion ? 'En el mapa' : 'Sin ubicación'}</span>
       </p>
       {unirDireccion(v) && <p className="direccion-linea">{unirDireccion(v)}</p>}
-      {v.telefono && <a className="enlace-llamar" href={enlaceTelefono(v.telefono)}>📞 {v.telefono}</a>}
+      {v.telefono && <a className="enlace-llamar" href={enlaceTelefono(v.telefono)}><Icono nombre="telefono" /> {v.telefono}</a>}
 
       <div className="ficha-botones">
         {v.ubicacion && (
@@ -224,16 +225,16 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
               <li key={o.id}>
                 {/* Toda la tarjeta es pulsable y lleva a la ficha de la obra. */}
                 <Link className="tarjeta-obra" to={`/obras/${o.id}`} aria-label={`Obra ${o.nombre}`}>
-                  <span className="tarjeta-obra-icono" aria-hidden="true">🏗️</span>
+                  <Icono nombre="obra" cuadro />
                   <span className="tarjeta-obra-cuerpo">
                     <span className="tarjeta-obra-titulo">
                       <strong>{o.nombre}</strong>
                       {o.provincia && <span className="estado">{o.provincia}</span>}
                     </span>
-                    {o.municipio && <small>📍 {o.municipio}</small>}
-                    <small>👷 Jefes: {jefesEn(o).length ? jefesEn(o).map(nombreContacto).join(', ') : 'sin asignar'}</small>
+                    {o.municipio && <small><Icono nombre="lugar" tamano={14} /> {o.municipio}</small>}
+                    <small><Icono nombre="jefe" tamano={14} /> Jefes: {jefesEn(o).length ? jefesEn(o).map(nombreContacto).join(', ') : 'sin asignar'}</small>
                     <small>
-                      {otro === 'instaladora' ? '⚡ Instaladora' : '🏢 Constructora'}: {otras.length ? otras.join(', ') : 'sin asignar'}
+                      {otro === 'instaladora' ? <><Icono nombre="instaladora" tamano={14} /> Instaladora</> : <><Icono nombre="constructora" tamano={14} /> Constructora</>}: {otras.length ? otras.join(', ') : 'sin asignar'}
                     </small>
                   </span>
                   <span className="tarjeta-obra-flecha" aria-hidden="true">›</span>

@@ -6,6 +6,7 @@ import { tieneUbicacion } from '../empresas/tipos';
 import { buscarEmpresas } from '../mapa/busqueda';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import type { PosicionUsuario } from '../mapa/MapaLeaflet';
+import { Icono } from '../components/Icono';
 
 type Filtro = 'todas' | 'en-mapa' | 'sin-ubicacion';
 const POR_PAGINA = 100;
@@ -103,7 +104,7 @@ export default function EmpresasPage() {
               </button>
             ) : (
               <button type="button" className="boton" onClick={() => void buscarCercanas()} disabled={buscandoGps}>
-                {buscandoGps ? 'Buscando tu posición…' : '📍 Instaladoras cercanas'}
+                {buscandoGps ? 'Buscando tu posición…' : <><Icono nombre="cercanas" /> Instaladoras cercanas</>}
               </button>
             )}
           </div>

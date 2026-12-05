@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icono } from '../../components/Icono';
 
 // Reconocimiento de voz del navegador (Chrome en Android). No está en los tipos estándar de TypeScript.
 interface ResultadoVoz {
@@ -29,7 +30,7 @@ export function reconocedorDisponible(): ConstructorReconocedor | undefined {
 const ERRORES: Record<string, string> = {
   'not-allowed': 'Permiso de micrófono denegado. Actívalo en los ajustes del navegador para esta web.',
   'service-not-allowed': 'Permiso de micrófono denegado. Actívalo en los ajustes del navegador para esta web.',
-  'no-speech': 'No te he oído. Toca 🎤 y habla otra vez.',
+  'no-speech': 'No te he oído. Toca «Dictar» y habla otra vez.',
   network: 'El dictado necesita conexión a internet.',
   'audio-capture': 'No se encuentra el micrófono.',
 };
@@ -45,7 +46,7 @@ export function unirDictado(previo: string, dictado: string): string {
 }
 
 /**
- * Botón 🎤 para dictar en vez de escribir. El texto reconocido se añade al final del campo.
+ * Botón «Dictar» para dictar en vez de escribir. El texto reconocido se añade al final del campo.
  * Si el navegador no tiene dictado, no se muestra (queda el micrófono del teclado).
  */
 export function BotonDictar({ texto, onTexto }: { texto: string; onTexto: (t: string) => void }) {
@@ -105,7 +106,15 @@ export function BotonDictar({ texto, onTexto }: { texto: string; onTexto: (t: st
         aria-pressed={escuchando}
         onClick={() => (escuchando ? rec.current?.stop() : empezar())}
       >
-        {escuchando ? '⏹ Parar dictado' : '🎤 Dictar'}
+        {escuchando ? (
+          <>
+            <Icono nombre="parar" /> Parar dictado
+          </>
+        ) : (
+          <>
+            <Icono nombre="dictar" /> Dictar
+          </>
+        )}
       </button>
       {escuchando && <small className="ayuda" aria-live="polite">{provisional ? `«${provisional}…»` : 'Escuchando… habla ahora.'}</small>}
       {error && <small className="error">{error}</small>}

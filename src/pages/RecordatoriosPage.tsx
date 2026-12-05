@@ -7,9 +7,9 @@ import { eliminarRecordatorio, guardarRecordatorio } from '../comercial/reposito
 import { ItemRecordatorio, useAhora } from '../comercial/componentes/Recordatorios';
 import { vencido } from '../comercial/recordatorios';
 import type { Recordatorio } from '../comercial/tipos';
+import { Icono } from '../components/Icono';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
-const ICONO = { obra: '🏗️', constructora: '🏢', instaladora: '⚡' } as const;
 
 /** Todos los recordatorios: los que ya tocan, los próximos y los hechos. */
 export default function RecordatoriosPage() {
@@ -46,7 +46,7 @@ export default function RecordatoriosPage() {
       onEliminar={() => void hacer(eliminarRecordatorio(r.id))}
       enlace={
         <Link className="recordatorio-de" to={`${RUTA[r.entidadTipo]}/${r.entidadId}`}>
-          {ICONO[r.entidadTipo]} {nombreDe(r)} ›
+          <Icono nombre={r.entidadTipo} cuadro /> {nombreDe(r)} ›
         </Link>
       }
     />
@@ -58,8 +58,8 @@ export default function RecordatoriosPage() {
 
   return (
     <section className="pagina">
-      <h1>🔔 Recordatorios</h1>
-      <p className="ayuda">Se crean desde la ficha de una obra, constructora o instaladora. Con «📅 Al calendario» el móvil te avisa aunque la app esté cerrada.</p>
+      <h1 className="con-icono"><Icono nombre="recordatorio" cuadro /> Recordatorios</h1>
+      <p className="ayuda">Se crean desde la ficha de una obra, constructora o instaladora. Con «Al calendario» el móvil te avisa aunque la app esté cerrada.</p>
       {fallo && <p className="error" role="alert">{fallo}</p>}
       {cargando && recordatorios.length === 0 && <p className="nota">Cargando…</p>}
 

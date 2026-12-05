@@ -7,9 +7,9 @@ import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { useEmpresasDeObra } from './empresasDeObra';
 import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
 import { centroMunicipio, sugerirRuta, type ParadaSugerida, type Prioridades, type TipoRuta } from './sugerencia';
+import { Icono, type NombreIcono } from '../components/Icono';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
-const ICONO = { obra: '🏗️', constructora: '🏢', instaladora: '⚡' } as const;
 const RADIOS: Array<[number | null, string]> = [
   [10, '10 km'],
   [25, '25 km'],
@@ -20,22 +20,28 @@ const RADIOS: Array<[number | null, string]> = [
   [250, '250 km'],
   [null, 'Toda la zona'],
 ];
-const TIPOS: Array<[TipoRuta, string, string]> = [
-  ['todo', '🔀 De todo', 'obras ni empresas'],
-  ['obras', '🏗️ Obras', 'obras'],
-  ['instaladoras', '⚡ Instaladoras', 'instaladoras'],
-  ['instaladoras-obra', '⚡ Instaladoras con obra', 'instaladoras con obra'],
-  ['constructoras', '🏢 Constructoras', 'constructoras'],
-  ['constructoras-obra', '🏢 Constructoras con obra', 'constructoras con obra'],
+const TIPOS: Array<[TipoRuta, NombreIcono, string, string]> = [
+  ['todo', 'mezcla', 'De todo', 'obras ni empresas'],
+  ['obras', 'obra', 'Obras', 'obras'],
+  ['instaladoras', 'instaladora', 'Instaladoras', 'instaladoras'],
+  ['instaladoras-obra', 'instaladora', 'Instaladoras con obra', 'instaladoras con obra'],
+  ['constructoras', 'constructora', 'Constructoras', 'constructoras'],
+  ['constructoras-obra', 'constructora', 'Constructoras con obra', 'constructoras con obra'],
 ];
-const PRIORIDADES: Array<[keyof Prioridades, string]> = [
-  ['recordatorios', '🔔 Recordatorios'],
-  ['sinNotas', '🕒 Sin notas hace tiempo'],
-  ['vinculadas', '🔗 Empresas de la obra'],
+const PRIORIDADES: Array<[keyof Prioridades, NombreIcono, string]> = [
+  ['recordatorios', 'recordatorio', 'Recordatorios'],
+  ['sinNotas', 'reloj', 'Sin notas hace tiempo'],
+  ['vinculadas', 'enlace', 'Empresas de la obra'],
 ];
+const ICONO_MOTIVO: Record<ParadaSugerida['motivos'][number]['tipo'], NombreIcono> = {
+  toca: 'recordatorio',
+  pronto: 'recordatorio',
+  'sin-notas': 'reloj',
+  vinculada: 'enlace',
+};
 const sinMotivos = ({ motivos: _m, ...p }: ParadaSugerida): Parada => (void _m, p);
 
-/** «✨ Sugerir ruta»: propone paradas según tus obras, sus empresas y tus recordatorios. */
+/** «Sugerir ruta»: propone paradas según tus obras, sus empresas y tus recordatorios. */
 export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   const { obras, recordatorios } = useComercial();
   const empresasDeObra = useEmpresasDeObra();
@@ -104,7 +110,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
         { salida: punto, radioKm: radio, paradas: cuantas, tipo, prioridades: prio, ahora: new Date(), excluir: fuera },
       );
       if (lista.length === 0) {
-        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : `No hay ${TIPOS.find(([t]) => t === tipo)![2]} con ubicación en ese radio. Prueba con uno mayor.`);
+        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : `No hay ${TIPOS.find(([t]) => t === tipo)![3]} con ubicación en ese radio. Prueba con uno mayor.`);
         if (!otra) setSugeridas(null);
         return;
       }
@@ -152,7 +158,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   if (!abierto) {
     return (
       <button type="button" className="boton boton-sugerir" onClick={() => setAbierto(true)}>
-        ✨ Sugerir ruta
+        <Icono nombre="sugerir" /> Sugerir ruta
       </button>
     );
   }
@@ -160,24 +166,24 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   return (
     <section className="bloque sugerir" aria-label="Ruta sugerida">
       <div className="sugerir-cabecera">
-        <h2>✨ Ruta sugerida</h2>
+        <h2 className="con-icono"><Icono nombre="sugerir" cuadro /> Ruta sugerida</h2>
         <button type="button" className="ficha-cerrar" aria-label="Cerrar sugerencia" onClick={terminar}>
-          ✕
+          <Icono nombre="cerrar" />
         </button>
       </div>
       <small className="ayuda">Según tus obras, sus empresas y tus recordatorios. Solo entra lo que tiene ubicación en el mapa.</small>
 
       <div className="sugerir-tipos" role="group" aria-label="Tipo de ruta">
-        {TIPOS.map(([t, texto]) => (
+        {TIPOS.map(([t, icono, texto]) => (
           <button key={t} type="button" disabled={calculando} className={`filtro ${tipo === t ? 'filtro-activo' : ''}`} aria-pressed={tipo === t} onClick={() => elegirTipo(t)}>
-            {texto}
+            <Icono nombre={icono} /> {texto}
           </button>
         ))}
       </div>
 
       <div className="filtros" role="group" aria-label="Salir desde">
         <button type="button" className={`filtro ${desde === 'gps' ? 'filtro-activo' : ''}`} aria-pressed={desde === 'gps'} onClick={() => setDesde('gps')}>
-          📍 Donde estoy
+          <Icono nombre="gps" /> Donde estoy
         </button>
         <button type="button" className={`filtro ${desde === 'municipio' ? 'filtro-activo' : ''}`} aria-pressed={desde === 'municipio'} onClick={() => setDesde('municipio')}>
           Un municipio
@@ -215,9 +221,9 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
         </label>
       </div>
       <div className="filtros" role="group" aria-label="Dar prioridad a">
-        {PRIORIDADES.filter(([k]) => k !== 'vinculadas' || tipo === 'todo').map(([k, t]) => (
+        {PRIORIDADES.filter(([k]) => k !== 'vinculadas' || tipo === 'todo').map(([k, icono, t]) => (
           <button key={k} type="button" className={`filtro ${prioridades[k] ? 'filtro-activo' : ''}`} aria-pressed={prioridades[k]} onClick={() => setPrioridades((p) => ({ ...p, [k]: !p[k] }))}>
-            {t}
+            <Icono nombre={icono} /> {t}
           </button>
         ))}
       </div>
@@ -246,8 +252,8 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
                   <div className="parada-cabecera">
                     <span className="parada-numero">{i + 1}</span>
                     <div className="parada-datos">
-                      <Link to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
-                        {ICONO[p.tipo]} {p.nombre}
+                      <Link className="con-icono" to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
+                        <Icono nombre={p.tipo} cuadro /> {p.nombre}
                       </Link>
                       <small>
                         {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'la salida'}`].filter(Boolean).join(' · ')}
@@ -256,19 +262,19 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
                         <div className="motivos">
                           {motivos.map((m) => (
                             <span key={m.texto} className={`motivo motivo-${m.tipo}`}>
-                              {m.texto}
+                              <Icono nombre={ICONO_MOTIVO[m.tipo]} tamano={14} /> {m.texto}
                             </span>
                           ))}
                           {susEmpresas.map((e) => (
-                            <span key={e} className="motivo motivo-vinculada">
-                              {e}
+                            <span key={e.nombre} className="motivo motivo-vinculada">
+                              <Icono nombre={e.tipo} tamano={14} /> {e.nombre}
                             </span>
                           ))}
                         </div>
                       )}
                     </div>
                     <button type="button" className="parada-descartar" aria-label={`Descartar ${p.nombre}`} onClick={() => descartar(p)}>
-                      ✕
+                      <Icono nombre="cerrar" />
                     </button>
                   </div>
                 </li>
@@ -288,7 +294,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
           ) : (
             <div className="botones-fila">
               <button type="button" className="boton" onClick={usar}>
-                🧭 Usar esta ruta
+                <Icono nombre="ruta" /> Usar esta ruta
               </button>
               {paradas.length > 0 && (
                 <button type="button" className="boton-secundario-claro" onClick={anadirALaMia}>
@@ -296,7 +302,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
                 </button>
               )}
               <button type="button" className="boton-secundario-claro" disabled={calculando} onClick={() => void calcular(true)}>
-                ↻ Otra sugerencia
+                <Icono nombre="otra" /> Otra sugerencia
               </button>
             </div>
           )}

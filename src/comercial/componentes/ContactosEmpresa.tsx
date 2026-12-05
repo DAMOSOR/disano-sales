@@ -5,6 +5,7 @@ import { useComercial } from '../ComercialContext';
 import type { Contacto } from '../tipos';
 import { FormContacto } from './FormContacto';
 import { ImportarContactos } from './ImportarContactos';
+import { Icono } from '../../components/Icono';
 
 interface Props {
   empresaTipo: 'constructora' | 'instaladora';
@@ -32,12 +33,12 @@ export function ContactosEmpresa({ empresaTipo, empresaId, titulo }: Props) {
       <span className="jefe-nombre">{c.nombre}</span>
       {c.telefonos[0] && (
         <a className="enlace-llamar" href={enlaceTelefono(c.telefonos[0])}>
-          📞 {c.telefonos[0]}
+          <Icono nombre="telefono" /> {c.telefonos[0]}
         </a>
       )}
       {c.emails[0] && (
         <a href={`mailto:${c.emails[0]}`} aria-label={`Correo a ${c.nombre}`}>
-          ✉️
+          <Icono nombre="correo" />
         </a>
       )}
       <button type="button" className="enlace-boton" onClick={() => setModo({ editar: c })}>
@@ -55,7 +56,7 @@ export function ContactosEmpresa({ empresaTipo, empresaId, titulo }: Props) {
       {grupos.map(({ obra, jefes }) => (
         <div key={obra.id} className="grupo-jefes-obra" role="group" aria-label={`Jefes de la obra ${obra.nombre}`}>
           <Link className="grupo-jefes-titulo" to={`/obras/${obra.id}`}>
-            🏗️ Obra {obra.nombre} ›
+            <Icono nombre="obra" /> Obra {obra.nombre} ›
           </Link>
           <ul className="jefes-lista">{jefes.map(fila)}</ul>
         </div>
@@ -73,7 +74,7 @@ export function ContactosEmpresa({ empresaTipo, empresaId, titulo }: Props) {
       ) : (
         <div className="botones-fila">
           <button type="button" className="boton-secundario-claro" onClick={() => setModo({ importar: true })}>
-            📱 Varios de mis contactos
+            <Icono nombre="movil" /> Varios de mis contactos
           </button>
           <button type="button" className="boton-secundario-claro" onClick={() => setModo({ editar: 'nuevo' })}>
             + A mano

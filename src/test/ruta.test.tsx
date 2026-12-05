@@ -64,7 +64,7 @@ describe('ruta del día: cálculo', () => {
 describe('ruta del día: pantallas', () => {
   it('el botón de la ficha añade y quita la parada', () => {
     render(<BotonRuta parada={p('o1', 39.98, -0.05)} />);
-    fireEvent.click(screen.getByRole('button', { name: '🧭 Añadir a la ruta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir a la ruta' }));
     expect(leerRuta().map((x) => x.id)).toEqual(['o1']);
     fireEvent.click(screen.getByRole('button', { name: /En la ruta \(1\) · quitar/ }));
     expect(leerRuta()).toEqual([]);
@@ -85,16 +85,16 @@ describe('ruta del día: pantallas', () => {
     anadir('cerca', /PRUEBA Instaladora Cerca/);
     let paradas = screen.getAllByRole('listitem', { name: /^Parada/ });
     expect(paradas[0]).toHaveAccessibleName('Parada 1: PRUEBA Obra Lejana');
-    expect(within(paradas[0]).getByText('🏢 PRUEBA Constructora Uno')).toBeInTheDocument();
-    expect(within(paradas[0]).getByText('⚡ PRUEBA Instaladora Sin Mapa')).toBeInTheDocument();
+    expect(within(paradas[0]).getByText('PRUEBA Constructora Uno')).toBeInTheDocument();
+    expect(within(paradas[0]).getByText('PRUEBA Instaladora Sin Mapa')).toBeInTheDocument();
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Ordenar por cercanía/ })));
     paradas = screen.getAllByRole('listitem', { name: /^Parada/ });
     expect(paradas[0]).toHaveAccessibleName('Parada 1: PRUEBA Instaladora Cerca');
     expect(within(paradas[0]).getByRole('link', { name: /PRUEBA Instaladora Cerca/ })).toHaveAttribute('href', '/instaladoras/i1');
 
-    fireEvent.click(within(paradas[0]).getByRole('button', { name: '✓ Visitada' }));
-    const maps = screen.getByRole('link', { name: '▶ Abrir en Google Maps' });
+    fireEvent.click(within(paradas[0]).getByRole('button', { name: 'Visitada' }));
+    const maps = screen.getByRole('link', { name: 'Abrir en Google Maps' });
     expect(new URL(maps.getAttribute('href')!).searchParams.get('destination')).toBe('39.98,-0.05');
     expect(screen.getByText(/1 parada pendiente · 1 visitadas/)).toBeInTheDocument();
 
@@ -137,13 +137,13 @@ describe('dictado por voz', () => {
     const onTexto = vi.fn();
     try {
       render(<BotonDictar texto="Obra visitada." onTexto={onTexto} />);
-      fireEvent.click(screen.getByRole('button', { name: '🎤 Dictar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Dictar' }));
       expect(instancias[0].lang).toBe('es-ES');
-      expect(screen.getByRole('button', { name: '⏹ Parar dictado' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Parar dictado' })).toBeInTheDocument();
       act(() => instancias[0].onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'llamar al jefe de obra' } }] }));
       expect(onTexto).toHaveBeenCalledWith('Obra visitada. Llamar al jefe de obra');
-      act(() => fireEvent.click(screen.getByRole('button', { name: '⏹ Parar dictado' })));
-      expect(screen.getByRole('button', { name: '🎤 Dictar' })).toBeInTheDocument();
+      act(() => fireEvent.click(screen.getByRole('button', { name: 'Parar dictado' })));
+      expect(screen.getByRole('button', { name: 'Dictar' })).toBeInTheDocument();
     } finally {
       delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     }
@@ -252,7 +252,7 @@ describe('ruta sugerida: pantalla', () => {
   it('sugiere desde donde estoy, amplía el radio y usa la ruta', async () => {
     notasFalsas.mapa = new Map([['instaladora:i1', Date.now()]]);
     pantalla();
-    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
     const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
     await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
     // En 25 km solo está la instaladora de València (la obra está en Castelló).
@@ -265,7 +265,7 @@ describe('ruta sugerida: pantalla', () => {
     expect(sugeridas).toHaveLength(2);
     expect(within(sugeridas[1]).getByText('Sin notas todavía')).toBeInTheDocument();
 
-    fireEvent.click(within(panel).getByRole('button', { name: '🧭 Usar esta ruta' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar esta ruta' }));
     expect(leerRuta().map((x) => x.id)).toEqual(['i1', 'o1']);
     expect(screen.queryByRole('region', { name: 'Ruta sugerida' })).not.toBeInTheDocument();
   });
@@ -273,14 +273,14 @@ describe('ruta sugerida: pantalla', () => {
   it('con ruta ya hecha: pide confirmar para sustituir, o se añade a la mía; ✕ descarta', async () => {
     guardarRuta([p('mia', 39.4, -0.4)]);
     pantalla();
-    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
     const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
     fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } });
     await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
     fireEvent.click(within(panel).getByRole('button', { name: 'Descartar PRUEBA Obra Lejana' }));
     expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ })).toHaveLength(1);
 
-    fireEvent.click(within(panel).getByRole('button', { name: '🧭 Usar esta ruta' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar esta ruta' }));
     expect(within(panel).getByText(/Tu ruta tiene 1 parada/)).toBeInTheDocument();
     expect(leerRuta().map((x) => x.id)).toEqual(['mia']);
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancelar' }));
@@ -290,17 +290,17 @@ describe('ruta sugerida: pantalla', () => {
 
   it('se elige el tipo de ruta y el radio llega a 250 km', async () => {
     pantalla();
-    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
     const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
     fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '250' } });
-    fireEvent.click(within(panel).getByRole('button', { name: '🏗️ Obras' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Obras' }));
     await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
     expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Sugerida 1: PRUEBA Obra Lejana']);
     // La obra dice qué empresas la llevan, aunque no estén en el mapa.
-    expect(within(panel).getByText('🏢 PRUEBA Constructora Uno')).toBeInTheDocument();
-    expect(within(panel).getByText('⚡ PRUEBA Instaladora Sin Mapa')).toBeInTheDocument();
+    expect(within(panel).getByText('PRUEBA Constructora Uno')).toBeInTheDocument();
+    expect(within(panel).getByText('PRUEBA Instaladora Sin Mapa')).toBeInTheDocument();
 
-    fireEvent.click(within(panel).getByRole('button', { name: '⚡ Instaladoras con obra' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Instaladoras con obra' }));
     expect(within(panel).queryByRole('listitem', { name: /^Sugerida/ })).not.toBeInTheDocument();
     await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
     expect(within(panel).getByRole('alert')).toHaveTextContent('No hay instaladoras con obra con ubicación');
@@ -308,7 +308,7 @@ describe('ruta sugerida: pantalla', () => {
 
   it('desde un municipio: hay que elegirlo', async () => {
     pantalla();
-    fireEvent.click(screen.getByRole('button', { name: '✨ Sugerir ruta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
     const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Un municipio' }));
     await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));

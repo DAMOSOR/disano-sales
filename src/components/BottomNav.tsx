@@ -1,12 +1,13 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { Icono, type NombreIcono } from './Icono';
 
 export const SECCIONES = [
-  { ruta: '/mapa', etiqueta: 'Mapa', icono: '🗺️', tambien: [] },
-  { ruta: '/empresas', etiqueta: 'Instaladoras', icono: '⚡', tambien: ['/instaladoras'] },
-  { ruta: '/constructoras', etiqueta: 'Constructoras', icono: '🏢', tambien: [] },
+  { ruta: '/mapa', etiqueta: 'Mapa', icono: 'mapa', tambien: [] },
+  { ruta: '/empresas', etiqueta: 'Instaladoras', icono: 'instaladora', tambien: ['/instaladoras'] },
+  { ruta: '/constructoras', etiqueta: 'Constructoras', icono: 'constructora', tambien: [] },
   // Licitaciones (fase 5) y Seguimiento (oportunidades) siguen accesibles por su dirección, pero no en la barra.
-  { ruta: '/obras', etiqueta: 'Obras', icono: '🏗️', tambien: ['/obras/'] },
-] as const;
+  { ruta: '/obras', etiqueta: 'Obras', icono: 'obra', tambien: ['/obras/'] },
+] as const satisfies ReadonlyArray<{ ruta: string; etiqueta: string; icono: NombreIcono; tambien: readonly string[] }>;
 
 export function BottomNav() {
   const { pathname } = useLocation();
@@ -20,7 +21,7 @@ export function BottomNav() {
             `nav-boton ${isActive || s.tambien.some((r: string) => pathname.startsWith(r)) ? 'active' : ''}`
           }
         >
-          <span aria-hidden="true" className="nav-icono">{s.icono}</span>
+          <Icono nombre={s.icono} cuadro />
           <span>{s.etiqueta}</span>
         </NavLink>
       ))}

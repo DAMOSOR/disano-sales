@@ -6,6 +6,7 @@ import { useAhora } from '../comercial/componentes/Recordatorios';
 import { vencido } from '../comercial/recordatorios';
 import { BottomNav } from './BottomNav';
 import { useRuta } from '../ruta/ruta';
+import { Icono } from './Icono';
 
 export function AppLayout() {
   const { usuario, salir } = useAuth();
@@ -27,14 +28,14 @@ export function AppLayout() {
         <span className="marca-pequena">DISANO SALES</span>
         <div className="cabecera-acciones">
           <Link to="/ruta" className="boton-campana" aria-label={`Ruta del día: ${paradasPendientes} paradas`}>
-            🧭{paradasPendientes > 0 && <span className="campana-numero">{paradasPendientes}</span>}
+            <Icono nombre="ruta" tamano={24} />{paradasPendientes > 0 && <span className="campana-numero">{paradasPendientes}</span>}
           </Link>
           <Link
             to="/recordatorios"
             className={`boton-campana ${tocan > 0 ? 'campana-activa' : ''}`}
             aria-label={tocan > 0 ? `Recordatorios: ${tocan} ya tocan` : `Recordatorios: ${pendientes} pendientes`}
           >
-            🔔{(tocan || pendientes) > 0 && <span className="campana-numero">{tocan || pendientes}</span>}
+            <Icono nombre="recordatorio" tamano={24} />{(tocan || pendientes) > 0 && <span className="campana-numero">{tocan || pendientes}</span>}
           </Link>
           <button type="button" className="boton-secundario" onClick={salir} title={usuario?.email ?? ''}>
             Salir
@@ -44,10 +45,10 @@ export function AppLayout() {
       {verAviso && (
         <div className="aviso-recordatorios" role="alert">
           <Link to="/recordatorios" onClick={() => setAvisoCerrado(tocan)}>
-            🔔 {tocan === 1 ? 'Tienes 1 recordatorio que ya toca' : `Tienes ${tocan} recordatorios que ya tocan`} · Ver
+            <Icono nombre="recordatorio" /> {tocan === 1 ? 'Tienes 1 recordatorio que ya toca' : `Tienes ${tocan} recordatorios que ya tocan`} · Ver
           </Link>
           <button type="button" aria-label="Cerrar aviso" onClick={() => setAvisoCerrado(tocan)}>
-            ✕
+            <Icono nombre="cerrar" />
           </button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { buscarEmpresas } from '../../mapa/busqueda';
 import { provinciaDe } from '../../mapa/provincia';
+import { Icono } from '../../components/Icono';
 
 export interface OpcionEmpresa {
   id: string;
@@ -68,7 +69,7 @@ export function SelectorEmpresa({ etiqueta, opciones, seleccionados, onCambio, m
                 {porId.get(s) && lugar(porId.get(s)!) && <small> · {lugar(porId.get(s)!)}</small>}
               </span>
               <button type="button" aria-label={`Quitar ${porId.get(s)?.nombre ?? s}`} onClick={() => onCambio(seleccionados.filter((x) => x !== s))}>
-                ✕
+                <Icono nombre="cerrar" />
               </button>
             </li>
           ))}

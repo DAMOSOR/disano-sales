@@ -4,6 +4,7 @@ import { useComercial } from '../ComercialContext';
 import { crearContactos } from '../repositorio';
 import { elegirContactosTelefono, normalizarTelefono, parsearVCard, soportaSelectorContactos, type ContactoImportado } from '../contactosTelefono';
 import type { Contacto } from '../tipos';
+import { Icono } from '../../components/Icono';
 
 interface Props {
   empresaTipo: 'constructora' | 'instaladora';
@@ -110,7 +111,7 @@ export function ImportarContactos({ empresaTipo, empresaId, onCerrar, onImportad
         <>
           {movil ? (
             <button type="button" className="boton" onClick={() => void desdeTelefono()}>
-              📱 Elegir de la agenda del teléfono
+              <Icono nombre="movil" /> Elegir de la agenda del teléfono
             </button>
           ) : (
             <p className="ayuda">En el ordenador no se puede abrir la agenda del móvil: sube un archivo de contactos (.vcf) exportado del teléfono.</p>

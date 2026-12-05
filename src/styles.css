@@ -700,3 +700,19 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .motivo-sin-notas { color: #7a4100; background: #ffe8c2; }
 .motivo-vinculada { color: var(--azul); background: var(--azul-claro); }
 .parada-descartar { flex: none; min-width: 40px; min-height: 40px; margin-left: auto; font-size: 18px; color: var(--gris); background: none; border: 0; cursor: pointer; }
+
+/* ---------- Iconos (Tabler) en cuadro de color suave ---------- */
+.icono { flex: none; vertical-align: -3px; }
+.icono-cuadro { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; vertical-align: middle; }
+.icono-cuadro .icono { vertical-align: 0; }
+.tono-ambar { color: #854f0b; background: #faeeda; }
+.tono-morado { color: #3c3489; background: #eeedfe; }
+.tono-azul { color: #0c447c; background: #e6f1fb; }
+.tono-verde { color: #085041; background: #e1f5ee; }
+.tono-rosa { color: #72243e; background: #fbeaf0; }
+.tono-rojo { color: #791f1f; background: #fcebeb; }
+.tono-gris { color: #444441; background: #f1efe8; }
+.con-icono { display: inline-flex; align-items: center; gap: 6px; }
+/* En los botones con flex se pierde el espacio entre icono y texto. */
+:is(button, a) > .icono:first-child { margin-right: 4px; }
+.nav-boton .icono-cuadro { width: 32px; height: 32px; }

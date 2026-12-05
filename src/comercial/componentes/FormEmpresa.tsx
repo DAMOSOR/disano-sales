@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { separarDireccion, unirDireccion } from '../direccion';
 import { verificarDireccion } from '../verificarDireccion';
 import type { Ubicacion } from '../tipos';
+import { Icono } from '../../components/Icono';
 
 // El mapa (Leaflet) solo se descarga si se abre el selector.
 const MapaSelector = lazy(() => import('./MapaSelector'));
@@ -148,7 +149,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
             {verificando ? 'Verificando…' : 'Verificar dirección'}
           </button>
           <button type="button" className="boton-secundario-claro" onClick={() => setEligiendoPunto(true)}>
-            🗺️ {ubicacion ? 'Cambiar punto en el mapa' : 'Marcar en el mapa'}
+            <Icono nombre="mapa" /> {ubicacion ? 'Cambiar punto en el mapa' : 'Marcar en el mapa'}
           </button>
           {marcadaEnMapa(ubicacion) && (
             <button type="button" className="enlace-boton" onClick={() => setUbicacion(undefined)}>

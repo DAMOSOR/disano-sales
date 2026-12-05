@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { CENTRO_VALENCIA, LIMITES_NAVEGACION, ZOOM_INICIAL, dentroDelAmbito } from '../../mapa/ambito';
 import { obtenerPosicion } from '../../mapa/geolocalizacion';
 import type { Ubicacion } from '../tipos';
+import { Icono } from '../../components/Icono';
 
 interface Props {
   inicial?: Ubicacion;
@@ -107,7 +108,7 @@ export default function MapaSelector({ inicial, onElegir, onCancelar }: Props) {
       {aviso && <p className="error">{aviso}</p>}
       <div className="botones-fila">
         <button type="button" className="boton-secundario-claro" onClick={() => void miUbicacion()} disabled={buscando}>
-          {buscando ? 'Buscando…' : '📍 Estoy aquí'}
+          {buscando ? 'Buscando…' : <><Icono nombre="gps" /> Estoy aquí</>}
         </button>
         <button type="button" className="boton" disabled={!valido} onClick={() => punto && onElegir({ ...punto, origen: ORIGEN_MAPA })}>
           Guardar este punto
