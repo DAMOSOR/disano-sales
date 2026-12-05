@@ -3,6 +3,7 @@ import { separarDireccion, unirDireccion } from '../direccion';
 import { verificarDireccion } from '../verificarDireccion';
 import type { Ubicacion } from '../tipos';
 import { Icono } from '../../components/Icono';
+import { CENTRO_ALBACETE } from '../../mapa/ambito';
 
 // El mapa (Leaflet) solo se descarga si se abre el selector.
 const MapaSelector = lazy(() => import('./MapaSelector'));
@@ -158,11 +159,12 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
             </button>
           )}
         </div>
-        <small className="ayuda">Si la obra no tiene calle ni número, márcala en el mapa.</small>
+        <small className="ayuda">Si la dirección no se verifica (pasa en polígonos) o no tiene calle ni número, márcala en el mapa o, si estás allí, pulsa «Estoy aquí» dentro del mapa.</small>
         {eligiendoPunto && (
           <Suspense fallback={<p className="nota">Cargando mapa…</p>}>
             <MapaSelector
               inicial={ubicacion}
+              centro={(separarDireccion(linea).provincia ?? provinciaSel) === 'Albacete' ? CENTRO_ALBACETE : undefined}
               onCancelar={() => setEligiendoPunto(false)}
               onElegir={(u) => {
                 setUbicacion(u);

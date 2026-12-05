@@ -15,6 +15,8 @@ export const LIMITES_NAVEGACION: [[number, number], [number, number]] = [
 
 /** Vista inicial: provincia de Valencia. */
 export const CENTRO_VALENCIA: [number, number] = [39.42, -0.65];
+/** Ciudad de Albacete: para marcar en el mapa empresas de esa provincia. */
+export const CENTRO_ALBACETE: [number, number] = [38.995, -1.856];
 export const ZOOM_INICIAL = 8;
 export const ZOOM_MINIMO = 7;
 

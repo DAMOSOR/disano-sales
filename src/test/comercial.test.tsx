@@ -373,6 +373,17 @@ describe('dirección en una línea', () => {
     expect(separarDireccion('Av. Almazora, 58 bajo, 12005 Castelló de la Plana')).toMatchObject({ direccion: 'Av. Almazora, 58 bajo', cp: '12005', provincia: 'Castellón' });
     expect(separarDireccion('Polígono sin código')).toEqual({ direccion: 'Polígono sin código' });
   });
+  it('dirección copiada de Google Maps: el municipio capital no se pierde y se quita «España»', () => {
+    expect(separarDireccion('C. Teodoro Camino, 10, 02002 Albacete, España')).toEqual({ direccion: 'C. Teodoro Camino, 10', cp: '02002', municipio: 'Albacete', provincia: 'Albacete' });
+    expect(separarDireccion('C. Mayor, 30, 02001 Albacete')).toMatchObject({ municipio: 'Albacete' });
+    expect(separarDireccion('C. San Francisco, 5, 02640 Almansa, Albacete')).toMatchObject({ municipio: 'Almansa', provincia: 'Albacete' });
+    expect(separarDireccion('Calle Colón, 12, 46004 Valencia, Valencia, España')).toMatchObject({ municipio: 'Valencia' });
+    expect(separarDireccion('Av. del Mar, 3, 12001 Castellón de la Plana, Castellón')).toMatchObject({ municipio: 'Castellón de la Plana' });
+  });
+  it('polígono copiado de Google: manda la calle de dentro', () => {
+    expect(analizarDireccion('Pol. Ind. Campollano, C. B, 12')).toEqual({ calle: 'Calle B', numero: 12 });
+    expect(analizarDireccion('Pol. Ind. Campollano, Av. Cuarta, 7')).toEqual({ calle: 'Avenida Cuarta', numero: 7 });
+  });
 });
 
 describe('seguimiento: obras de una empresa', () => {

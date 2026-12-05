@@ -8,6 +8,8 @@ import { Icono } from '../../components/Icono';
 
 interface Props {
   inicial?: Ubicacion;
+  /** Dónde abrir el mapa si aún no hay punto (por defecto, la provincia de Valencia). */
+  centro?: [number, number];
   onElegir: (u: Ubicacion) => void;
   onCancelar: () => void;
 }
@@ -19,7 +21,7 @@ const redondear = (n: number) => Math.round(n * 1e6) / 1e6;
  * Elegir un punto tocando el mapa (o con el GPS): para obras sin calle ni número todavía.
  * Satélite para reconocer el terreno; el punto se puede ajustar tocando otra vez.
  */
-export default function MapaSelector({ inicial, onElegir, onCancelar }: Props) {
+export default function MapaSelector({ inicial, centro, onElegir, onCancelar }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const marca = useRef<L.Marker | null>(null);
@@ -50,8 +52,8 @@ export default function MapaSelector({ inicial, onElegir, onCancelar }: Props) {
   useEffect(() => {
     if (!contenedor.current) return;
     const m = L.map(contenedor.current, {
-      center: inicial ? [inicial.lat, inicial.lng] : CENTRO_VALENCIA,
-      zoom: inicial ? 17 : ZOOM_INICIAL,
+      center: inicial ? [inicial.lat, inicial.lng] : (centro ?? CENTRO_VALENCIA),
+      zoom: inicial ? 17 : centro ? 12 : ZOOM_INICIAL,
       maxBounds: LIMITES_NAVEGACION,
     });
     const calles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {

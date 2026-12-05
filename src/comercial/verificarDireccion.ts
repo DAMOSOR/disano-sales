@@ -19,8 +19,9 @@ export function analizarDireccion(dir: string | undefined): DireccionAnalizada {
   let d = dir.replace(/\s+/g, ' ').trim();
   if (/apartado|apdo\.?\s*(de\s*)?correos/i.test(d)) return { motivo: 'Un apartado de correos no es una ubicación física.' };
   if (/\bs\/?n\b|sin n[uú]mero/i.test(d)) return { motivo: 'La dirección no tiene número (s/n).' };
-  const enPoligono = d.match(/\bC\/\s*([^,]+?),?\s+(\d{1,4})\b/i);
-  if (/^(pol|p\.\s*i|pi\b)/i.test(d) && enPoligono && !/\bnave\b/i.test(enPoligono[1])) d = `C/ ${enPoligono[1]}, ${enPoligono[2]}`;
+  // En polígonos manda la calle de dentro: «Pol. Ind. Campollano, C. B, 12» → «C. B, 12».
+  const enPoligono = d.match(/,\s*((?:c\/|c\.|cl\.|calle|av\.?|avd\.?|avda\.?|avenida)\s*[^,]+?),?\s+(\d{1,4})\b/i);
+  if (/^(pol|p\.\s*i|pi\b)/i.test(d) && enPoligono && !/\bnave\b/i.test(enPoligono[1])) d = `${enPoligono[1]}, ${enPoligono[2]}`;
   d = d
     .replace(/^cl\.\s*/i, 'Calle ')
     .replace(/^c\/\s*/i, 'Calle ')
@@ -73,7 +74,7 @@ export async function verificarDireccion(
       };
     }
   }
-  return { ok: false, motivo: `No se encuentra el portal ${a.numero} con el C.P. ${cp}. La constructora no aparecerá en el mapa.` };
+  return { ok: false, motivo: `No se encuentra el portal ${a.numero} con el C.P. ${cp}. Revisa el número y el código postal, o usa «Marcar en el mapa».` };
 }
 
 async function consultarIgn(q: string): Promise<Candidato[]> {

@@ -28,7 +28,15 @@ export function separarDireccion(linea: string): DireccionPartes {
   if (!m) return { direccion: t };
   const direccion = m[1].replace(/[,\s]+$/, '').trim() || undefined;
   const cp = m[2];
-  const municipio = m[3].replace(/^\(|\)$/g, '').replace(/[,\s]*\(?(valencia|castell[oó]n|albacete)\)?$/i, '').trim() || undefined;
+  // Lo que añade Google al copiar: «…, Albacete, España» o «Almansa, Albacete». La provincia final solo se quita
+  // si va detrás del municipio: «02002 Albacete» o «46004 Valencia» son el propio municipio.
+  const municipio =
+    m[3]
+      .replace(/[,\s]+(españa|spain)\.?$/i, '')
+      .replace(/^\(|\)$/g, '')
+      .replace(/^(.+?)[,\s]+\(?(valencia|val[eè]ncia|castell[oó]n|castell[oó]|albacete)\)?$/i, '$1')
+      .replace(/[,\s]+$/, '')
+      .trim() || undefined;
   return { direccion, cp, municipio, provincia: provinciaDeCp(cp) };
 }
 
