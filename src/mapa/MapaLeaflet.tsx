@@ -38,18 +38,21 @@ interface Props {
 const CORONA =
   '<svg class="corona-vip" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19h-14c-.5 0 -.9 -.3 -1 -.8l-2 -10c0 -.4 .1 -.8 .5 -1.1c.4 -.2 .8 -.2 1.1 0l4.1 3.3l3.4 -5.1c.4 -.6 1.3 -.6 1.7 0l3.4 5.1l4.1 -3.3c.3 -.3 .8 -.3 1.1 0c.4 .2 .5 .6 .5 1.1l-2 10c0 .5 -.5 .8 -1 .8z"/></svg>';
 
+/** VIP: instaladoras y constructoras marcadas (las obras no tienen VIP). */
+const esVip = (e: EmpresaMapa) => e.vip === true && e.tipo !== 'obra';
+
 function icono(empresa: EmpresaMapa, seleccionada: boolean): L.DivIcon {
   const clases = [
     'marcador',
     empresa.tipo === 'constructora' ? 'marcador-constructora' : empresa.tipo === 'obra' ? 'marcador-obra' : '',
     empresa.prueba ? 'marcador-prueba' : '',
-    empresa.vip && empresa.tipo !== 'obra' ? 'marcador-vip' : '',
+    esVip(empresa) ? 'marcador-vip' : '',
     seleccionada ? 'marcador-activo' : '',
   ]
     .filter(Boolean)
     .join(' ');
   // Corona dorada encima del punto para las VIP.
-  const html = empresa.vip && empresa.tipo !== 'obra' ? CORONA : '';
+  const html = esVip(empresa) ? CORONA : '';
   return L.divIcon({ className: clases, html, iconSize: [26, 26], iconAnchor: [13, 13] });
 }
 
@@ -57,6 +60,8 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const grupo = useRef<L.MarkerClusterGroup | null>(null);
+  // Las VIP van aparte, sin agrupar, para que su corona se vea siempre.
+  const capaVip = useRef<L.LayerGroup | null>(null);
   const marcadores = useRef(new Map<string, L.Marker>());
   const capaUsuario = useRef<L.LayerGroup | null>(null);
   const onSeleccionarRef = useRef(onSeleccionar);
@@ -83,6 +88,7 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
       maxClusterRadius: 50,
       chunkedLoading: true,
     }).addTo(m);
+    capaVip.current = L.layerGroup().addTo(m);
     // Capa propia por encima de los marcadores para que "Estás aquí" siempre se vea.
     m.createPane('usuario').style.zIndex = '650';
     capaUsuario.current = L.layerGroup().addTo(m);
@@ -97,6 +103,7 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
       m.remove();
       mapa.current = null;
       grupo.current = null;
+      capaVip.current = null;
       marcadores.current.clear();
     };
   }, []);
@@ -104,8 +111,10 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
   // Pintar marcadores cuando cambian las empresas.
   useEffect(() => {
     const g = grupo.current;
-    if (!g) return;
+    const v = capaVip.current;
+    if (!g || !v) return;
     g.clearLayers();
+    v.clearLayers();
     marcadores.current.clear();
     const nuevos = empresas.map((e) => {
       const mk = L.marker([e.lat, e.lng], {
@@ -113,12 +122,15 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
         title: e.nombre,
         alt: e.nombre,
         keyboard: true,
+        // Las VIP quedan por encima de los demás puntos.
+        zIndexOffset: esVip(e) ? 1000 : 0,
       });
       mk.on('click', () => onSeleccionarRef.current(e));
       marcadores.current.set(e.id, mk);
       return mk;
     });
-    g.addLayers(nuevos);
+    g.addLayers(nuevos.filter((_, i) => !esVip(empresas[i])));
+    nuevos.filter((_, i) => esVip(empresas[i])).forEach((mk) => mk.addTo(v));
     // El resaltado de la seleccionada lo aplica el efecto siguiente.
   }, [empresas]);
 
@@ -150,7 +162,7 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
     },
     irAEmpresa: (e) => {
       const mk = marcadores.current.get(e.id);
-      if (mk && grupo.current) {
+      if (mk && grupo.current && !esVip(e)) {
         // Abre el grupo si el marcador está dentro de una agrupación.
         grupo.current.zoomToShowLayer(mk, () => mapa.current?.panTo([e.lat, e.lng]));
       } else {
