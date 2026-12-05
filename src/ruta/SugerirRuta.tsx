@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useComercial } from '../comercial/ComercialContext';
 import { fechasUltimaNota } from '../comercial/repositorio';
@@ -40,6 +40,41 @@ const ICONO_MOTIVO: Record<ParadaSugerida['motivos'][number]['tipo'], NombreIcon
   'sin-notas': 'reloj',
   vinculada: 'enlace',
 };
+/**
+ * La sugerencia se recuerda mientras la app siga abierta (sessionStorage): al entrar en una ficha
+ * y volver atrás, la lista sigue ahí y en el mismo punto de la pantalla.
+ */
+const CLAVE_SUGERENCIA = 'disano-ruta-sugerida';
+interface Recordada {
+  abierto: boolean;
+  tipo: TipoRuta;
+  desde: 'gps' | 'municipio';
+  municipio: string;
+  radio: number | null;
+  cuantas: number;
+  prioridades: Prioridades;
+  sugeridas: ParadaSugerida[] | null;
+  salida: { lat: number; lng: number } | null;
+  excluir: string[];
+  scroll?: number;
+}
+function leerRecordada(): Partial<Recordada> {
+  try {
+    return JSON.parse(sessionStorage.getItem(CLAVE_SUGERENCIA) ?? '{}') as Partial<Recordada>;
+  } catch {
+    return {};
+  }
+}
+function guardarRecordada(r: Recordada) {
+  try {
+    sessionStorage.setItem(CLAVE_SUGERENCIA, JSON.stringify(r));
+  } catch {
+    /* sin almacenamiento: simplemente no se recuerda */
+  }
+}
+/** Parte de la pantalla que hace scroll (el contenido bajo la cabecera). */
+const zonaScroll = () => document.querySelector<HTMLElement>('.contenido');
+
 const sinMotivos = ({ motivos: _m, ...p }: ParadaSugerida): Parada => (void _m, p);
 
 /** «Sugerir ruta»: propone paradas según tus obras, sus empresas y tus recordatorios. */
@@ -47,16 +82,32 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   const { obras, recordatorios } = useComercial();
   const empresasDeObra = useEmpresasDeObra();
   const { paradas, cambiar } = useRuta();
-  const [abierto, setAbierto] = useState(false);
-  const [tipo, setTipo] = useState<TipoRuta>('todo');
-  const [desde, setDesde] = useState<'gps' | 'municipio'>('gps');
-  const [municipio, setMunicipio] = useState('');
-  const [radio, setRadio] = useState<number | null>(25);
-  const [cuantas, setCuantas] = useState(6);
-  const [prioridades, setPrioridades] = useState<Prioridades>({ recordatorios: true, sinNotas: true, vinculadas: true });
-  const [sugeridas, setSugeridas] = useState<ParadaSugerida[] | null>(null);
-  const [salida, setSalida] = useState<{ lat: number; lng: number } | null>(null);
-  const [excluir, setExcluir] = useState<Set<string>>(new Set());
+  const [recordada] = useState(leerRecordada);
+  const [abierto, setAbierto] = useState(recordada.abierto ?? false);
+  const [tipo, setTipo] = useState<TipoRuta>(recordada.tipo ?? 'todo');
+  const [desde, setDesde] = useState<'gps' | 'municipio'>(recordada.desde ?? 'gps');
+  const [municipio, setMunicipio] = useState(recordada.municipio ?? '');
+  const [radio, setRadio] = useState<number | null>(recordada.radio === undefined ? 25 : recordada.radio);
+  const [cuantas, setCuantas] = useState(recordada.cuantas ?? 6);
+  const [prioridades, setPrioridades] = useState<Prioridades>(recordada.prioridades ?? { recordatorios: true, sinNotas: true, vinculadas: true });
+  const [sugeridas, setSugeridas] = useState<ParadaSugerida[] | null>(recordada.sugeridas ?? null);
+  const [salida, setSalida] = useState<{ lat: number; lng: number } | null>(recordada.salida ?? null);
+  const [excluir, setExcluir] = useState<Set<string>>(new Set(recordada.excluir ?? []));
+
+  useEffect(() => {
+    guardarRecordada({ abierto, tipo, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir: [...excluir] });
+  }, [abierto, tipo, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir]);
+
+  // Al volver de una ficha: deja la pantalla donde estaba.
+  useEffect(() => {
+    if (recordada.scroll && recordada.sugeridas) {
+      const y = recordada.scroll;
+      requestAnimationFrame(() => zonaScroll()?.scrollTo({ top: y }));
+    }
+  }, [recordada]);
+  const recordarScroll = () => {
+    guardarRecordada({ abierto, tipo, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir: [...excluir], scroll: zonaScroll()?.scrollTop ?? 0 });
+  };
   const [ultimaNota, setUltimaNota] = useState<Map<string, number> | null>(null);
   const [calculando, setCalculando] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -253,7 +304,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
                   <div className="parada-cabecera">
                     <span className="parada-numero">{i + 1}{p.vip && <CoronaNumero />}</span>
                     <div className="parada-datos">
-                      <Link className="con-icono" to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
+                      <Link className="con-icono" to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`} onClick={recordarScroll}>
                         <Icono nombre={p.tipo} cuadro /> {p.nombre}
                       </Link>
                       {p.vip && <MarcaVip />}

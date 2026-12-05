@@ -30,6 +30,7 @@ const p = (id: string, lat: number, lng: number, extra: Partial<Parada> = {}): P
 afterEach(cleanup);
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   guardarRuta([]);
   vipFalso.activo = false;
 });
@@ -307,6 +308,27 @@ describe('ruta sugerida: pantalla', () => {
     const tuRuta = screen.getByRole('list', { name: 'Paradas' });
     expect(within(tuRuta).getByRole('listitem', { name: 'Parada 1: PRUEBA Instaladora Cerca (VIP)' })).toHaveClass('parada-vip');
     expect(within(tuRuta).getByRole('listitem', { name: 'Parada 2: PRUEBA Obra Lejana' })).not.toHaveClass('parada-vip');
+  });
+
+  it('al entrar en una ficha y volver atrás, la ruta sugerida sigue ahí', async () => {
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
+    let panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Obras' }));
+    await act(async () => fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } }));
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    fireEvent.click(within(panel).getByRole('link', { name: /PRUEBA Obra Lejana/ }));
+    // Se sale de la pantalla (ficha) y se vuelve: la página se monta de nuevo.
+    cleanup();
+    pantalla();
+    panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    expect(within(panel).getAllByRole('listitem', { name: /^Sugerida/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Sugerida 1: PRUEBA Obra Lejana']);
+    expect(within(panel).getByRole('button', { name: 'Obras' })).toHaveAttribute('aria-pressed', 'true');
+    // Al terminar, ya no se recuerda.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar esta ruta' }));
+    cleanup();
+    pantalla();
+    expect(screen.queryByRole('region', { name: 'Ruta sugerida' })).not.toBeInTheDocument();
   });
 
   it('se elige el tipo de ruta y el radio llega a 250 km', async () => {
