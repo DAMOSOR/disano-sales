@@ -11,7 +11,7 @@ export interface OpcionEmpresa {
   provincia?: string;
 }
 
-/** "Onda (Castellón)": municipio y provincia, para distinguir empresas de las dos provincias. */
+/** "Onda (Castellón)": municipio y provincia, para distinguir empresas de distintas provincias. */
 const lugar = (o: OpcionEmpresa) => {
   const p = provinciaDe(o);
   return [o.municipio, p && `(${p})`].filter(Boolean).join(' ');

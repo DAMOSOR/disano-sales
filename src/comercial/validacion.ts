@@ -6,16 +6,16 @@ export type Errores = Record<string, string>;
 const vacio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** El C.P. debe corresponder a la provincia (46 Valencia, 12 Castellón). */
+/** El C.P. debe corresponder a la provincia (46 Valencia, 12 Castellón, 02 Albacete). */
 export function cpCoherente(cp: string | undefined, provincia: string | undefined): boolean {
   if (vacio(cp) || vacio(provincia)) return true;
-  return (provincia === 'Valencia' && /^46\d{3}$/.test(cp!)) || (provincia === 'Castellón' && /^12\d{3}$/.test(cp!));
+  return (provincia === 'Valencia' && /^46\d{3}$/.test(cp!)) || (provincia === 'Castellón' && /^12\d{3}$/.test(cp!)) || (provincia === 'Albacete' && /^02\d{3}$/.test(cp!));
 }
 
 export function validarConstructora(c: Partial<Constructora>): Errores {
   const e: Errores = {};
   if (vacio(c.nombre)) e.nombre = 'El nombre es obligatorio.';
-  if (!vacio(c.provincia) && !PROVINCIAS.includes(c.provincia as never)) e.provincia = 'Solo Valencia o Castellón.';
+  if (!vacio(c.provincia) && !PROVINCIAS.includes(c.provincia as never)) e.provincia = 'Solo Valencia, Castellón o Albacete.';
   if (!vacio(c.cp) && !/^\d{5}$/.test(c.cp!)) e.cp = 'El código postal tiene 5 cifras.';
   else if (!cpCoherente(c.cp, c.provincia)) e.cp = 'El código postal no corresponde a la provincia.';
   if (!vacio(c.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email!)) e.email = 'Email no válido.';
@@ -38,7 +38,7 @@ export function validarRelacion(r: Partial<Relacion>): Errores {
 export function validarObra(o: Partial<Obra>): Errores {
   const e: Errores = {};
   if (vacio(o.nombre)) e.nombre = 'El nombre de la obra es obligatorio.';
-  if (!vacio(o.provincia) && !PROVINCIAS.includes(o.provincia as never)) e.provincia = 'Solo Valencia o Castellón.';
+  if (!vacio(o.provincia) && !PROVINCIAS.includes(o.provincia as never)) e.provincia = 'Solo Valencia, Castellón o Albacete.';
   if (o.importe !== undefined && (Number.isNaN(o.importe) || o.importe < 0)) e.importe = 'Importe no válido.';
   if (!vacio(o.fechaAdjudicacion) && !FECHA.test(o.fechaAdjudicacion!)) e.fechaAdjudicacion = 'Fecha no válida.';
   if (!vacio(o.enlaceExpediente) && !/^https?:\/\//i.test(o.enlaceExpediente!)) e.enlaceExpediente = 'El enlace debe empezar por http:// o https://';

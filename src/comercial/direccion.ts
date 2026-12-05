@@ -4,13 +4,14 @@ export interface DireccionPartes {
   direccion?: string;
   cp?: string;
   municipio?: string;
-  provincia?: 'Valencia' | 'Castellón';
+  provincia?: 'Valencia' | 'Castellón' | 'Albacete';
 }
 
 export function provinciaDeCp(cp: string | undefined): DireccionPartes['provincia'] {
   if (!cp) return undefined;
   if (/^46\d{3}$/.test(cp)) return 'Valencia';
   if (/^12\d{3}$/.test(cp)) return 'Castellón';
+  if (/^02\d{3}$/.test(cp)) return 'Albacete';
   return undefined;
 }
 
@@ -27,7 +28,7 @@ export function separarDireccion(linea: string): DireccionPartes {
   if (!m) return { direccion: t };
   const direccion = m[1].replace(/[,\s]+$/, '').trim() || undefined;
   const cp = m[2];
-  const municipio = m[3].replace(/^\(|\)$/g, '').replace(/[,\s]*\(?(valencia|castell[oó]n)\)?$/i, '').trim() || undefined;
+  const municipio = m[3].replace(/^\(|\)$/g, '').replace(/[,\s]*\(?(valencia|castell[oó]n|albacete)\)?$/i, '').trim() || undefined;
   return { direccion, cp, municipio, provincia: provinciaDeCp(cp) };
 }
 

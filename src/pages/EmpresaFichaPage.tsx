@@ -11,7 +11,7 @@ import { SelectorEmpresa } from '../comercial/componentes/SelectorEmpresa';
 import { Notas } from '../comercial/componentes/Notas';
 import { Recordatorios } from '../comercial/componentes/Recordatorios';
 import { BotonRuta } from '../ruta/BotonRuta';
-import { enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
+import { enlaceBuscarEmpresa, enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 import type { Ubicacion } from '../comercial/tipos';
 import { Icono } from '../components/Icono';
 
@@ -24,7 +24,7 @@ interface Vista {
   direccion?: string;
   cp?: string;
   municipio?: string;
-  provincia?: 'Valencia' | 'Castellón';
+  provincia?: 'Valencia' | 'Castellón' | 'Albacete';
   vip?: boolean;
   ubicacion?: Ubicacion;
   comprobada: boolean;
@@ -216,6 +216,11 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
         {v.ubicacion && (
           <a className="boton boton-enlace" href={enlaceComoLlegar(v.ubicacion.lat, v.ubicacion.lng)} target="_blank" rel="noopener noreferrer">
             Cómo llegar (Google Maps)
+          </a>
+        )}
+        {!v.ubicacion && (
+          <a className="boton boton-enlace" href={enlaceBuscarEmpresa(v)} target="_blank" rel="noopener noreferrer">
+            <Icono nombre="mapa" /> Buscar en Google Maps
           </a>
         )}
         {v.ubicacion && <BotonRuta parada={{ id: v.id, tipo, nombre: v.nombre, municipio: v.municipio, lat: v.ubicacion.lat, lng: v.ubicacion.lng }} />}

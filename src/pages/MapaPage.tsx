@@ -279,9 +279,10 @@ export default function MapaPage() {
               <div className="filtros" role="group" aria-label="Provincia">
                 {(
                   [
-                    ['todas', 'Las dos provincias'],
+                    ['todas', 'Todas'],
                     ['Valencia', 'Valencia'],
                     ['Castellón', 'Castellón'],
+                    ['Albacete', 'Albacete'],
                   ] as const
                 ).map(([valor, texto]) => (
                   <button key={valor} type="button" className={`filtro ${provincia === valor ? 'filtro-activo' : ''}`} aria-pressed={provincia === valor} onClick={() => elegirProvincia(valor)}>

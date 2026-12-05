@@ -30,7 +30,7 @@ export default function MapaSelector({ inicial, onElegir, onCancelar }: Props) {
   const poner = (lat: number, lng: number) => {
     const p = { lat: redondear(lat), lng: redondear(lng) };
     setPunto(p);
-    setAviso(dentroDelAmbito(p.lat, p.lng) ? '' : 'Ese punto está fuera de las provincias de Valencia y Castellón.');
+    setAviso(dentroDelAmbito(p.lat, p.lng) ? '' : 'Ese punto está fuera de las provincias de Valencia, Castellón y Albacete.');
     const m = mapa.current;
     if (!m) return;
     if (!marca.current) {

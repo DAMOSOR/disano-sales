@@ -13,7 +13,7 @@ export interface DatosEmpresa {
   direccion?: string;
   cp?: string;
   municipio?: string;
-  provincia?: 'Valencia' | 'Castellón';
+  provincia?: 'Valencia' | 'Castellón' | 'Albacete';
   ubicacion?: Ubicacion;
   comprobada: boolean;
 }
@@ -35,7 +35,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
   const [ubicacion, setUbicacion] = useState<Ubicacion | undefined>(inicial?.ubicacion);
   const [comprobada, setComprobada] = useState(inicial?.comprobada ?? false);
   const [eligiendoPunto, setEligiendoPunto] = useState(false);
-  const [provinciaSel, setProvinciaSel] = useState<'' | 'Valencia' | 'Castellón'>(inicial?.provincia ?? '');
+  const [provinciaSel, setProvinciaSel] = useState<'' | 'Valencia' | 'Castellón' | 'Albacete'>(inicial?.provincia ?? '');
   const esObra = tipo === 'obra';
   const genero = esObra ? 'la obra' : `la ${tipo}`;
   const [aviso, setAviso] = useState('');
@@ -74,7 +74,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
     }
     const p = separarDireccion(linea);
     if (p.cp && !p.provincia) {
-      setError('El código postal no es de Valencia (46…) ni de Castellón (12…).');
+      setError('El código postal no es de Valencia (46…), Castellón (12…) ni Albacete (02…).');
       return;
     }
     if (p.provincia && provinciaSel && p.provincia !== provinciaSel) {
@@ -131,6 +131,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
           <option value="">{esObra ? 'Elige…' : 'Según el código postal'}</option>
           <option value="Valencia">Valencia</option>
           <option value="Castellón">Castellón</option>
+          <option value="Albacete">Albacete</option>
         </select>
       </div>
       <div className="bloque-ubicacion">

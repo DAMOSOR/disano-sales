@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import {
   buscarEmpresas,
   enlaceBuscarDireccion,
+  enlaceBuscarEmpresa,
+  nombreSinFormaJuridica,
   enlaceComoLlegar,
   enlaceGoogleMaps,
   enlaceTelefono,
@@ -11,6 +13,7 @@ import {
   normalizar,
 } from '../mapa/busqueda';
 import { dentroDelAmbito } from '../mapa/ambito';
+import { provinciaDe } from '../mapa/provincia';
 import { mensajeErrorGps } from '../mapa/geolocalizacion';
 import { FichaEmpresa } from '../mapa/FichaEmpresa';
 import type { Empresa } from '../empresas/tipos';
@@ -63,6 +66,13 @@ describe('ámbito geográfico', () => {
   it('reconoce puntos dentro y fuera', () => {
     expect(dentroDelAmbito(39.47, -0.37)).toBe(true); // Valencia
     expect(dentroDelAmbito(40.42, -3.7)).toBe(false); // Madrid
+    expect(dentroDelAmbito(38.99, -1.86)).toBe(true); // Albacete
+    expect(dentroDelAmbito(38.96, -2.75)).toBe(true); // Ossa de Montiel (oeste de Albacete)
+  });
+  it('Albacete es una provincia más', () => {
+    expect(provinciaDe({ cp: '02001' })).toBe('Albacete');
+    expect(provinciaDe({ provincia: 'Albacete' })).toBe('Albacete');
+    expect(buscarEmpresas([{ nombre: 'PRUEBA A', provincia: 'Albacete' }, { nombre: 'PRUEBA B', cp: '46001' }], 'albacete').map((e) => e.nombre)).toEqual(['PRUEBA A']);
   });
 });
 
@@ -74,6 +84,17 @@ describe('enlaces', () => {
   it('búsqueda de dirección escrita', () => {
     expect(enlaceBuscarDireccion(['C/ Mayor, 1', undefined, 'Onda'])).toBe(
       'https://www.google.com/maps/search/?api=1&query=C%2F%20Mayor%2C%201%2C%20Onda',
+    );
+  });
+  it('búsqueda de una empresa por su nombre, sin la forma jurídica', () => {
+    expect(nombreSinFormaJuridica('ELECTRICAS INMATEC ALBACETE SL')).toBe('ELECTRICAS INMATEC ALBACETE');
+    expect(nombreSinFormaJuridica('ENERGIZAT S.XXI SOCIEDAD LIMITADA.')).toBe('ENERGIZAT S.XXI');
+    expect(nombreSinFormaJuridica('SOLAR WORLD STAIN SL.')).toBe('SOLAR WORLD STAIN');
+    expect(nombreSinFormaJuridica('ELEVACIONES ALBACETE SLL')).toBe('ELEVACIONES ALBACETE');
+    expect(nombreSinFormaJuridica('INSTALACIONES MUÑOZ, C.B.')).toBe('INSTALACIONES MUÑOZ');
+    expect(nombreSinFormaJuridica('SL')).toBe('SL');
+    expect(enlaceBuscarEmpresa({ nombre: 'FEREDU ELECTRICISTAS SOCIEDAD LIMITADA', provincia: 'Albacete' })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=FEREDU%20ELECTRICISTAS%2C%20Albacete',
     );
   });
   it('teléfono sin espacios y web con protocolo', () => {

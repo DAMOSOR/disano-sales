@@ -1,15 +1,15 @@
 /**
- * Ámbito geográfico de DISANO SALES: provincias de Valencia y Castellón.
+ * Ámbito geográfico de DISANO SALES: provincias de Valencia, Castellón y Albacete.
  * Límites aproximados (rectángulo que contiene ambas provincias).
  */
 export const LIMITES_AMBITO: [[number, number], [number, number]] = [
-  [38.68, -1.53], // suroeste (sur de la provincia de Valencia)
+  [38.0, -3.1], // suroeste (sur y oeste de la provincia de Albacete)
   [40.79, 0.55], // noreste (norte de la provincia de Castellón)
 ];
 
 /** Margen para poder desplazarse un poco fuera del ámbito sin perderse. */
 export const LIMITES_NAVEGACION: [[number, number], [number, number]] = [
-  [38.0, -2.5],
+  [37.5, -3.8],
   [41.5, 1.5],
 ];
 

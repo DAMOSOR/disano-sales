@@ -135,6 +135,9 @@ describe('validaciones', () => {
     expect(validarConstructora({ nombre: 'X', cp: '12001', provincia: 'Valencia' }).cp).toBeDefined();
     expect(validarConstructora({ nombre: 'X', cp: '46001', provincia: 'Valencia' })).toEqual({});
     expect(cpCoherente('12100', 'Castellón')).toBe(true);
+    expect(cpCoherente('02001', 'Albacete')).toBe(true);
+    expect(cpCoherente('02001', 'Valencia')).toBe(false);
+    expect(validarConstructora({ nombre: 'X', cp: '02640', provincia: 'Albacete' })).toEqual({});
   });
   it('constructora: solo Valencia o Castellón', () => {
     expect(validarConstructora({ nombre: 'X', fuente: 'Y', provincia: 'Madrid' as never }).provincia).toBeDefined();
@@ -578,6 +581,18 @@ describe('fichas de empresa (rediseño)', () => {
     enRuta('/instaladoras/aselec-1', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Marcar como VIP' })));
     expect(guardado.llamadas).toEqual([{ coleccion: 'empresas', id: 'aselec-1', datos: { vip: true } }]);
+  });
+
+  it('sin ubicación: botón para buscarla en Google Maps; con ubicación, «Cómo llegar»', () => {
+    enRuta('/instaladoras/aiecs-2', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
+    expect(screen.getByRole('link', { name: /Buscar en Google Maps/ })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=PRUEBA%20Instaladora%20Dos%2C%20Onda',
+    );
+    cleanup();
+    enRuta('/instaladoras/aselec-1', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
+    expect(screen.queryByRole('link', { name: /Buscar en Google Maps/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cómo llegar (Google Maps)' })).toBeInTheDocument();
   });
 
   it('instaladora nueva: primero se puede buscar en el listado', () => {

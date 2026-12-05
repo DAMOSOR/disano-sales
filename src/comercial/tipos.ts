@@ -8,7 +8,7 @@
  * La colección "empresas" (instaladoras) no se modifica.
  */
 
-export const PROVINCIAS = ['Valencia', 'Castellón'] as const;
+export const PROVINCIAS = ['Valencia', 'Castellón', 'Albacete'] as const;
 export type Provincia = (typeof PROVINCIAS)[number];
 
 export const ESTADOS_VERIFICACION = ['PENDIENTE DE VERIFICAR', 'VERIFICADA'] as const;

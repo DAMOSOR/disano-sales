@@ -10,7 +10,7 @@ export function normalizar(texto: string): string {
 }
 
 /** Nombres con los que se puede buscar cada provincia (castellano y valenciano). */
-const NOMBRES_PROVINCIA = { Valencia: 'valencia', 'Castellón': 'castellon castello' } as const;
+const NOMBRES_PROVINCIA = { Valencia: 'valencia', 'Castellón': 'castellon castello', Albacete: 'albacete' } as const;
 
 /**
  * Filtra por nombre de empresa, municipio o provincia (deducida del C.P.). Todas las palabras deben aparecer.
@@ -39,6 +39,19 @@ export function enlaceComoLlegar(lat: number, lng: number): string {
 /** Busca la dirección escrita en Google Maps (para empresas sin coordenadas verificadas). */
 export function enlaceBuscarDireccion(partes: Array<string | undefined>): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(partes.filter(Boolean).join(', '))}`;
+}
+
+/** Nombre sin la forma jurídica final («SL», «Sociedad Limitada»…), para buscarlo mejor en Google Maps. */
+export function nombreSinFormaJuridica(nombre: string): string {
+  const limpio = nombre
+    .replace(/[\s,]+(sociedad limitada( laboral| profesional)?|sociedad an[oó]nima|s\.?\s?l\.?\s?[lup]?\.?|s\.?\s?a\.?|c\.?\s?b\.?)[.\s]*$/i, '')
+    .trim();
+  return limpio || nombre.trim();
+}
+
+/** Busca la empresa en Google Maps por su nombre y lo que se sepa de su dirección. */
+export function enlaceBuscarEmpresa(e: { nombre: string; direccion?: string; cp?: string; municipio?: string; provincia?: string }): string {
+  return enlaceBuscarDireccion([nombreSinFormaJuridica(e.nombre), e.direccion, e.cp, e.municipio, e.provincia]);
 }
 
 /** Enlace para llamar por teléfono, quitando espacios y guiones. */
