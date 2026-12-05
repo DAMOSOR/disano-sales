@@ -9,6 +9,8 @@ export interface Parada {
   lat: number;
   lng: number;
   municipio?: string;
+  /** Cliente VIP (constructora o instaladora). */
+  vip?: boolean;
   /** Ya visitada hoy. */
   hecha?: boolean;
 }

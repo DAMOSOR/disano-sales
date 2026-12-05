@@ -7,16 +7,17 @@ import { BotonDictar, unirDictado } from '../comercial/componentes/BotonDictar';
 import { centroMunicipio, sugerirRuta, type DatosSugerencia, type OpcionesSugerencia } from '../ruta/sugerencia';
 
 // ---------- Datos ficticios solo para pruebas ----------
+const vipFalso = vi.hoisted(() => ({ activo: false }));
 vi.mock('../comercial/ComercialContext', () => ({
   useComercial: () => ({
     obras: [{ id: 'o1', nombre: 'PRUEBA Obra Lejana', municipio: 'Castelló', ubicacion: { lat: 39.98, lng: -0.05, origen: 'x' }, constructoraIds: ['c1'], instaladoraIds: ['i2'], jefeObraIds: [] }],
-    constructoras: [{ id: 'c1', nombre: 'PRUEBA Constructora Uno' }],
+    constructoras: [{ id: 'c1', nombre: 'PRUEBA Constructora Uno', vip: vipFalso.activo }],
     recordatorios: [],
   }),
   useComercialOpcional: () => null,
 }));
 vi.mock('../empresas/EmpresasContext', () => ({
-  useEmpresas: () => ({ empresas: [{ id: 'i1', nombre: 'PRUEBA Instaladora Cerca', municipio: 'València', lat: 39.47, lng: -0.37 }, { id: 'i2', nombre: 'PRUEBA Instaladora Sin Mapa' }] }),
+  useEmpresas: () => ({ empresas: [{ id: 'i1', nombre: 'PRUEBA Instaladora Cerca', municipio: 'València', lat: 39.47, lng: -0.37, vip: vipFalso.activo }, { id: 'i2', nombre: 'PRUEBA Instaladora Sin Mapa' }] }),
 }));
 const notasFalsas = vi.hoisted(() => ({ mapa: new Map<string, number>() }));
 vi.mock('../comercial/repositorio', () => ({ fechasUltimaNota: async () => notasFalsas.mapa }));
@@ -30,6 +31,7 @@ afterEach(cleanup);
 beforeEach(() => {
   localStorage.clear();
   guardarRuta([]);
+  vipFalso.activo = false;
 });
 
 describe('ruta del día: cálculo', () => {
@@ -286,6 +288,25 @@ describe('ruta sugerida: pantalla', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancelar' }));
     fireEvent.click(within(panel).getByRole('button', { name: '+ Añadir a la mía' }));
     expect(leerRuta().map((x) => x.id)).toEqual(['mia', 'i1']);
+  });
+
+  it('VIP: corona y etiqueta en la sugerida y en «Tu ruta», también en las empresas de una obra', async () => {
+    vipFalso.activo = true;
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } });
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    const vip = within(panel).getByRole('listitem', { name: 'Sugerida 1: PRUEBA Instaladora Cerca (VIP)' });
+    expect(vip).toHaveClass('parada-vip');
+    expect(within(vip).getByText('VIP')).toHaveClass('marca-vip');
+    const obra = within(panel).getByRole('listitem', { name: /PRUEBA Obra Lejana/ });
+    expect(obra).not.toHaveClass('parada-vip');
+    expect(within(obra).getByText('PRUEBA Constructora Uno')).toHaveClass('motivo-vip');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Usar esta ruta' }));
+    const tuRuta = screen.getByRole('list', { name: 'Paradas' });
+    expect(within(tuRuta).getByRole('listitem', { name: 'Parada 1: PRUEBA Instaladora Cerca (VIP)' })).toHaveClass('parada-vip');
+    expect(within(tuRuta).getByRole('listitem', { name: 'Parada 2: PRUEBA Obra Lejana' })).not.toHaveClass('parada-vip');
   });
 
   it('se elige el tipo de ruta y el radio llega a 250 km', async () => {

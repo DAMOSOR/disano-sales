@@ -8,6 +8,7 @@ import { useEmpresasDeObra } from './empresasDeObra';
 import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
 import { centroMunicipio, sugerirRuta, type ParadaSugerida, type Prioridades, type TipoRuta } from './sugerencia';
 import { Icono, type NombreIcono } from '../components/Icono';
+import { CoronaNumero, MarcaVip } from './MarcaVip';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
 const RADIOS: Array<[number | null, string]> = [
@@ -248,13 +249,14 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
               // En una obra ya se ven todas sus empresas: no se repite «Obra de …».
               const motivos = susEmpresas.length ? p.motivos.filter((m) => m.tipo !== 'vinculada') : p.motivos;
               return (
-                <li key={claveParada(p)} className="parada" aria-label={`Sugerida ${i + 1}: ${p.nombre}`}>
+                <li key={claveParada(p)} className={`parada ${p.vip ? 'parada-vip' : ''}`} aria-label={`Sugerida ${i + 1}: ${p.nombre}${p.vip ? ' (VIP)' : ''}`}>
                   <div className="parada-cabecera">
-                    <span className="parada-numero">{i + 1}</span>
+                    <span className="parada-numero">{i + 1}{p.vip && <CoronaNumero />}</span>
                     <div className="parada-datos">
                       <Link className="con-icono" to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
                         <Icono nombre={p.tipo} cuadro /> {p.nombre}
                       </Link>
+                      {p.vip && <MarcaVip />}
                       <small>
                         {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'la salida'}`].filter(Boolean).join(' · ')}
                       </small>
@@ -266,8 +268,8 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
                             </span>
                           ))}
                           {susEmpresas.map((e) => (
-                            <span key={e.nombre} className="motivo motivo-vinculada">
-                              <Icono nombre={e.tipo} tamano={14} /> {e.nombre}
+                            <span key={e.nombre} className={`motivo motivo-vinculada ${e.vip ? 'motivo-vip' : ''}`}>
+                              <Icono nombre={e.vip ? 'vip' : e.tipo} tamano={14} /> {e.nombre}
                             </span>
                           ))}
                         </div>

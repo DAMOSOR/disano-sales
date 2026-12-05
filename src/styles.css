@@ -727,3 +727,13 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .estado-vip .icono, .boton-vip .icono, .etiqueta-vip .icono { color: #c99200; }
 .boton-vip-activo { color: #7a4f00; background: #fff3c4; border-color: #e5c24a; }
 .etiqueta-vip { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0; padding: 2px 10px; font-weight: 600; color: #7a4f00; background: #fff3c4; border-radius: 10px; }
+
+/* VIP en la ruta: tarjeta dorada, corona sobre el número y etiqueta junto al nombre. */
+.parada-vip { border-color: #e5c24a; background: #fffbea; box-shadow: inset 4px 0 0 #f5b301;; padding-top: 18px; }
+.parada-numero { position: relative; }
+.parada-vip .parada-numero { background: #c99200; }
+.corona-numero { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); color: #f5b301; line-height: 0; }
+.corona-numero .icono { filter: drop-shadow(0 0 1px #7a4f00); }
+.marca-vip { display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; padding: 1px 8px; font-size: 0.8rem; font-weight: 700; color: #7a4f00; background: #fff3c4; border: 1px solid #e5c24a; border-radius: 10px; }
+.marca-vip .icono, .motivo-vip .icono { color: #c99200; }
+.motivo-vip { color: #7a4f00; background: #fff3c4; }

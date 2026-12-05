@@ -11,6 +11,7 @@ import { SugerirRuta } from '../ruta/SugerirRuta';
 import { useEmpresasDeObra } from '../ruta/empresasDeObra';
 import { claveParada, enlacesGoogleMaps, kmTotales, ordenarPorCercania, PARADAS_POR_TRAMO, useRuta, type Parada } from '../ruta/ruta';
 import { Icono } from '../components/Icono';
+import { CoronaNumero, MarcaVip } from '../ruta/MarcaVip';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
 const TIPO = { obra: 'Obra', constructora: 'Constructora', instaladora: 'Instaladora' } as const;
@@ -30,12 +31,13 @@ export default function RutaPage() {
   const candidatas = useMemo<Parada[]>(
     () => [
       ...obras.filter((o) => o.ubicacion).map((o) => ({ id: o.id, tipo: 'obra' as const, nombre: o.nombre, municipio: o.municipio, lat: o.ubicacion!.lat, lng: o.ubicacion!.lng })),
-      ...constructoras.filter((c) => c.ubicacion).map((c) => ({ id: c.id, tipo: 'constructora' as const, nombre: c.nombre, municipio: c.municipio, lat: c.ubicacion!.lat, lng: c.ubicacion!.lng })),
-      ...empresas.filter(tieneUbicacion).map((e) => ({ id: e.id, tipo: 'instaladora' as const, nombre: e.nombre, municipio: e.municipio, lat: e.lat, lng: e.lng })),
+      ...constructoras.filter((c) => c.ubicacion).map((c) => ({ id: c.id, tipo: 'constructora' as const, nombre: c.nombre, municipio: c.municipio, vip: c.vip === true, lat: c.ubicacion!.lat, lng: c.ubicacion!.lng })),
+      ...empresas.filter(tieneUbicacion).map((e) => ({ id: e.id, tipo: 'instaladora' as const, nombre: e.nombre, municipio: e.municipio, vip: e.vip === true, lat: e.lat, lng: e.lng })),
     ],
     [obras, constructoras, empresas],
   );
   const enRuta = new Set(paradas.map(claveParada));
+  const vipActual = useMemo(() => new Set(candidatas.filter((c) => c.vip).map(claveParada)), [candidatas]);
   const opciones = useMemo(
     () =>
       candidatas
@@ -109,22 +111,25 @@ export default function RutaPage() {
           {paradas.map((p, i) => {
             const anterior = i > 0 ? paradas[i - 1] : salida;
             const susEmpresas = p.tipo === 'obra' ? empresasDeObra(p.id) : [];
+            // El VIP se mira en los datos actuales (la ruta guardada puede ser de antes de marcarlo).
+            const vip = vipActual.has(claveParada(p));
             return (
-              <li key={claveParada(p)} className={`parada ${p.hecha ? 'parada-hecha' : ''}`} aria-label={`Parada ${i + 1}: ${p.nombre}`}>
+              <li key={claveParada(p)} className={`parada ${p.hecha ? 'parada-hecha' : ''} ${vip ? 'parada-vip' : ''}`} aria-label={`Parada ${i + 1}: ${p.nombre}${vip ? ' (VIP)' : ''}`}>
                 <div className="parada-cabecera">
-                  <span className="parada-numero">{p.hecha ? <Icono nombre="hecho" /> : i + 1}</span>
+                  <span className="parada-numero">{p.hecha ? <Icono nombre="hecho" /> : i + 1}{vip && <CoronaNumero />}</span>
                   <div className="parada-datos">
                     <Link className="con-icono" to={`${RUTA[p.tipo]}/${encodeURIComponent(p.id)}`}>
                       <Icono nombre={p.tipo} cuadro /> {p.nombre}
                     </Link>
+                    {vip && <MarcaVip />}
                     <small>
                       {[p.municipio, anterior && `${formatearDistancia(distanciaKm(anterior.lat, anterior.lng, p.lat, p.lng))} desde ${i > 0 ? 'la anterior' : 'donde estás'}`].filter(Boolean).join(' · ')}
                     </small>
                     {susEmpresas.length > 0 && (
                       <div className="motivos">
                         {susEmpresas.map((e) => (
-                          <span key={e.nombre} className="motivo motivo-vinculada">
-                            <Icono nombre={e.tipo} tamano={14} /> {e.nombre}
+                          <span key={e.nombre} className={`motivo motivo-vinculada ${e.vip ? 'motivo-vip' : ''}`}>
+                            <Icono nombre={e.vip ? 'vip' : e.tipo} tamano={14} /> {e.nombre}
                           </span>
                         ))}
                       </div>
