@@ -83,7 +83,10 @@ export default function MapaPage() {
     [capas, provincia, instaladorasMapa, constructorasMapa, obrasMapa],
   );
   const alternarCapa = (c: Capa) => setCapas((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c]));
-  const sinUbicacion = empresas.length - instaladorasMapa.length;
+  const sinUbicacion = useMemo(
+    () => empresas.filter((e) => !tieneUbicacion(e) && (provincia === 'todas' || provinciaDe(e) === provincia)).length,
+    [empresas, provincia],
+  );
   const control = useRef<MapaControl>(null);
   const [params, setParams] = useSearchParams();
   const [consulta, setConsulta] = useState('');
@@ -297,7 +300,7 @@ export default function MapaPage() {
                   {sinUbicacion > 0 && (
                     <>
                       {' · '}
-                      <Link to="/empresas?filtro=sin-ubicacion">{sinUbicacion} sin ubicación verificada</Link>
+                      <Link to={`/empresas?filtro=sin-ubicacion${provincia !== 'todas' ? `&provincia=${encodeURIComponent(provincia)}` : ''}`}>{sinUbicacion} sin ubicación verificada</Link>
                     </>
                   )}
                 </p>

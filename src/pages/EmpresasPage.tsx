@@ -4,11 +4,14 @@ import { useEmpresas } from '../empresas/EmpresasContext';
 import { empresasCercanas, formatearDistancia } from '../empresas/distancia';
 import { tieneUbicacion } from '../empresas/tipos';
 import { buscarEmpresas } from '../mapa/busqueda';
+import { provinciaDe, type Provincia } from '../mapa/provincia';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import type { PosicionUsuario } from '../mapa/MapaLeaflet';
 import { Icono } from '../components/Icono';
 
 type Filtro = 'todas' | 'en-mapa' | 'sin-ubicacion';
+const PROVINCIAS_FILTRO: readonly Provincia[] = ['todas', 'Valencia', 'Castellón', 'Albacete'];
+const provinciaInicial = (p: string | null): Provincia => (PROVINCIAS_FILTRO.includes(p as Provincia) ? (p as Provincia) : 'todas');
 const POR_PAGINA = 100;
 const MAX_CERCANAS = 50;
 
@@ -17,6 +20,14 @@ export default function EmpresasPage() {
   const [params, setParams] = useSearchParams();
   const [consulta, setConsulta] = useState('');
   const [filtro, setFiltro] = useState<Filtro>((params.get('filtro') as Filtro) || 'todas');
+  const [provincia, setProvincia] = useState<Provincia>(provinciaInicial(params.get('provincia')));
+  // Los filtros quedan en la dirección: al volver desde una ficha siguen puestos.
+  const recordarFiltros = (f: Filtro, p: Provincia) => {
+    const q: Record<string, string> = {};
+    if (f !== 'todas') q.filtro = f;
+    if (p !== 'todas') q.provincia = p;
+    setParams(q, { replace: true });
+  };
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [posicion, setPosicion] = useState<PosicionUsuario | null>(null);
   const [modoCercanas, setModoCercanas] = useState(false);
@@ -50,10 +61,11 @@ export default function EmpresasPage() {
   }, []);
 
   const filtradas = useMemo(() => {
+    const deProvincia = provincia === 'todas' ? empresas : empresas.filter((e) => provinciaDe(e) === provincia);
     const base =
-      filtro === 'en-mapa' ? empresas.filter(tieneUbicacion) : filtro === 'sin-ubicacion' ? empresas.filter((e) => !tieneUbicacion(e)) : empresas;
+      filtro === 'en-mapa' ? deProvincia.filter(tieneUbicacion) : filtro === 'sin-ubicacion' ? deProvincia.filter((e) => !tieneUbicacion(e)) : deProvincia;
     return buscarEmpresas(base, consulta);
-  }, [empresas, filtro, consulta]);
+  }, [empresas, filtro, provincia, consulta]);
 
   const cercanas = useMemo(
     () => (modoCercanas && posicion ? empresasCercanas(buscarEmpresas(empresas, consulta), posicion.lat, posicion.lng, MAX_CERCANAS) : []),
@@ -147,10 +159,28 @@ export default function EmpresasPage() {
                     aria-pressed={filtro === valor}
                     onClick={() => {
                       setFiltro(valor);
+                      recordarFiltros(valor, provincia);
                       setMostrar(POR_PAGINA);
                     }}
                   >
                     {texto}
+                  </button>
+                ))}
+              </div>
+              <div className="filtros" role="group" aria-label="Provincia">
+                {PROVINCIAS_FILTRO.map((valor) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    className={`filtro ${provincia === valor ? 'filtro-activo' : ''}`}
+                    aria-pressed={provincia === valor}
+                    onClick={() => {
+                      setProvincia(valor);
+                      recordarFiltros(filtro, valor);
+                      setMostrar(POR_PAGINA);
+                    }}
+                  >
+                    {valor === 'todas' ? 'Todas las provincias' : valor}
                   </button>
                 ))}
               </div>
@@ -161,7 +191,7 @@ export default function EmpresasPage() {
                     <Link className="fila-lista" to={`/instaladoras/${e.id}`}>
                       <span className="lista-nombre">{e.nombre}</span>
                       <span className="lista-detalle">
-                        {e.municipio ?? ''}
+                        {e.municipio ?? e.provincia ?? ''}
                         {!tieneUbicacion(e) && <span className="etiqueta-sin-ubicacion">sin ubicación</span>}
                         {e.duplicado?.estado === 'PROBABLE' && <span className="etiqueta-dup">¿duplicada?</span>}
                       </span>

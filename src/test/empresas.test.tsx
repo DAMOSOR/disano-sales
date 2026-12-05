@@ -85,6 +85,33 @@ describe('pantalla Empresas', () => {
     expect(within(lista).getAllByRole('link').map((b) => b.textContent)).toEqual([expect.stringContaining('PRUEBA Sin ubicación')]);
   });
 
+  it('filtra por provincia, también Albacete aunque no tenga municipio', () => {
+    estado.empresas = [...FICTICIAS, { id: 'albacete-x', nombre: 'PRUEBA Albacete SL', provincia: 'Albacete' }];
+    try {
+      renderListado();
+      fireEvent.click(screen.getByRole('button', { name: 'Albacete' }));
+      const lista = screen.getByRole('list', { name: 'Listado de empresas' });
+      const filas = within(lista).getAllByRole('link');
+      expect(filas).toHaveLength(1);
+      expect(filas[0]).toHaveTextContent('PRUEBA Albacete SL');
+      expect(filas[0]).toHaveTextContent('Albacete');
+      expect(filas[0]).toHaveAttribute('href', '/instaladoras/albacete-x');
+      fireEvent.click(screen.getByRole('button', { name: 'Todas las provincias' }));
+      expect(within(screen.getByRole('list', { name: 'Listado de empresas' })).getAllByRole('link')).toHaveLength(5);
+      cleanup();
+      // Llegando desde el mapa con la provincia ya elegida.
+      render(
+        <MemoryRouter initialEntries={['/empresas?filtro=sin-ubicacion&provincia=Albacete']}>
+          <EmpresasPage />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole('button', { name: 'Albacete' })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(screen.getByRole('list', { name: 'Listado de empresas' })).getAllByRole('link')).toHaveLength(1);
+    } finally {
+      estado.empresas = FICTICIAS;
+    }
+  });
+
   it('muestra las cercanas ordenadas con distancia y enlaza a su ficha', async () => {
     gps.impl = async () => ({ lat: 39.47, lng: -0.37, precision: 20 });
     renderListado();
