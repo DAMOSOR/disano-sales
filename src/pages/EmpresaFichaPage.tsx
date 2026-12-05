@@ -25,6 +25,7 @@ interface Vista {
   cp?: string;
   municipio?: string;
   provincia?: 'Valencia' | 'Castellón';
+  vip?: boolean;
   ubicacion?: Ubicacion;
   comprobada: boolean;
   importada: boolean;
@@ -57,7 +58,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
       if (!c) return undefined;
       return {
         id: c.id, nombre: c.nombre, direccion: c.direccion, cp: c.cp, municipio: c.municipio, provincia: c.provincia,
-        ubicacion: c.ubicacion, comprobada: c.estadoVerificacion === 'VERIFICADA', importada: false,
+        ubicacion: c.ubicacion, comprobada: c.estadoVerificacion === 'VERIFICADA', importada: false, vip: c.vip === true,
         telefono: c.telefono, email: c.email, web: c.web,
         extra: ([['CIF', c.cif], ['Contacto', c.contacto], ['Observaciones', c.observaciones], ['Fuente', c.fuente]] as Array<[string, string | undefined]>).filter((x): x is [string, string] => Boolean(x[1])),
       };
@@ -67,7 +68,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
     return {
       id: e.id, nombre: e.nombre, direccion: e.direccion, cp: e.cp, municipio: e.municipio, provincia: e.provincia as Vista['provincia'],
       ubicacion: e.lat !== undefined && e.lng !== undefined ? { lat: e.lat, lng: e.lng, origen: 'CartoCiudad (IGN) – portal exacto' } : undefined,
-      comprobada: e.estadoVerificacion === 'VERIFICADA', importada: e.fuente === 'ASELEC' || e.fuente === 'AIECS',
+      comprobada: e.estadoVerificacion === 'VERIFICADA', importada: e.fuente === 'ASELEC' || e.fuente === 'AIECS', vip: e.vip === true,
       telefono: e.telefono, email: e.email, web: e.web,
       extra: ([['Actividad', e.actividad !== 'No indicada en la fuente' ? e.actividad : undefined], ['Fuente', e.fuente], ['Aviso', e.duplicado ? `Posible registro duplicado (${e.duplicado.estado.toLowerCase()})` : undefined]] as Array<[string, string | undefined]>).filter((x): x is [string, string] => Boolean(x[1])),
     };
@@ -77,6 +78,7 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
   const [filtroJefe, setFiltroJefe] = useState<string>('todas');
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
+  const [guardandoVip, setGuardandoVip] = useState(false);
   const [fallo, setFallo] = useState('');
 
   const guardar = async (d: DatosEmpresa) => {
@@ -162,6 +164,24 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
     filtroJefe === 'todas' ? obrasDe : filtroJefe === 'sin-jefe' ? obrasDe.filter((o) => jefesEn(o).length === 0) : obrasDe.filter((o) => o.jefeObraIds.includes(filtroJefe));
   const plan = planEliminacion(tipo, v.id, comercial);
 
+  // Marcar o quitar VIP: solo se toca ese campo de la ficha.
+  const cambiarVip = async () => {
+    setFallo('');
+    setGuardandoVip(true);
+    try {
+      const cambio = { vip: v.vip ? undefined : true };
+      if (tipo === 'constructora') await guardarConstructora(v.id, cambio, usuario?.email ?? undefined);
+      else {
+        await guardarInstaladora(v.id, cambio, usuario?.email ?? undefined);
+        await recargarLocal();
+      }
+    } catch {
+      setFallo('No se ha podido guardar el VIP. Comprueba la conexión.');
+    } finally {
+      setGuardandoVip(false);
+    }
+  };
+
   const borrar = async () => {
     setBorrando(true);
     setFallo('');
@@ -180,6 +200,11 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
       <Link to={LISTA[tipo]}>← {tipo === 'constructora' ? 'Constructoras' : 'Instaladoras'}</Link>
       <h1>{v.nombre}</h1>
       <p className="etiquetas">
+        {v.vip && (
+          <span className="estado estado-vip">
+            <Icono nombre="vip" tamano={14} /> VIP
+          </span>
+        )}
         <span className={`etiqueta-tipo ${tipo === 'constructora' ? 'tipo-constructora' : 'tipo-instaladora'}`}>{tipo === 'constructora' ? 'Constructora' : 'Instaladora eléctrica'}</span>
         <span className={`estado ${v.comprobada ? 'estado-ok' : 'estado-pendiente'}`}>{v.comprobada ? 'Datos comprobados' : 'Sin comprobar'}</span>
         <span className={`estado ${v.ubicacion ? 'estado-ok' : ''}`}>{v.ubicacion ? 'En el mapa' : 'Sin ubicación'}</span>
@@ -194,6 +219,10 @@ export default function EmpresaFichaPage({ tipo }: { tipo: Tipo }) {
           </a>
         )}
         {v.ubicacion && <BotonRuta parada={{ id: v.id, tipo, nombre: v.nombre, municipio: v.municipio, lat: v.ubicacion.lat, lng: v.ubicacion.lng }} />}
+        <button type="button" className={`boton-secundario-claro boton-vip ${v.vip ? 'boton-vip-activo' : ''}`} aria-pressed={v.vip} disabled={guardandoVip} onClick={() => void cambiarVip()}>
+          <Icono nombre="vip" /> {guardandoVip ? 'Guardando…' : v.vip ? 'VIP · quitar' : 'Marcar como VIP'}
+        </button>
+        {fallo && !confirmarBorrado && <p className="error" role="alert">{fallo}</p>}
         <div className="botones-dos">
           {v.ubicacion && (
             <Link className="boton-secundario-claro" to={`/mapa?${tipo === 'constructora' ? 'constructora' : 'empresa'}=${encodeURIComponent(v.id)}`}>

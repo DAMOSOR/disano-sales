@@ -26,6 +26,8 @@ export interface Empresa {
   prueba?: boolean;
   /** «Datos comprobados» marcado por el usuario. */
   estadoVerificacion?: 'VERIFICADA';
+  /** Cliente VIP: sale con corona en el mapa. */
+  vip?: boolean;
   /** En el mapa: tipo de empresa (por defecto, instaladora). */
   tipo?: 'instaladora' | 'constructora' | 'obra';
 }

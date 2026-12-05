@@ -59,6 +59,10 @@ describe('conversión desde Firestore', () => {
     const sin = documentoAEmpresa('aiecs-002', { nombre: 'Y', ubicacion: null });
     expect(tieneUbicacion(sin)).toBe(false);
   });
+  it('lee la marca VIP solo si es true', () => {
+    expect(documentoAEmpresa('v', { nombre: 'V', vip: true }).vip).toBe(true);
+    expect(documentoAEmpresa('w', { nombre: 'W', vip: 'sí' }).vip).toBeUndefined();
+  });
   it('conserva la marca de duplicado', () => {
     const e = documentoAEmpresa('z', { nombre: 'Z', duplicado: { estado: 'PROBABLE', con: ['w'], revisado: false } });
     expect(e.duplicado?.estado).toBe('PROBABLE');

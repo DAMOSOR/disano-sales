@@ -718,3 +718,12 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .nav-boton .icono-cuadro { width: 32px; height: 32px; }
 /* Iconos de la cabecera (ruta y campana) en blanco sobre el azul. */
 .cabecera .boton-campana, .cabecera .boton-campana:visited { color: #fff; }
+
+/* ---------- VIP ---------- */
+.tono-oro { color: #7a4f00; background: #fff3c4; }
+.marcador-vip { overflow: visible; }
+.corona-vip { position: absolute; left: 50%; top: -21px; width: 25px; height: 25px; transform: translateX(-50%); fill: #f5b301; stroke: #7a4f00; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
+.estado-vip { color: #7a4f00; background: #fff3c4; border-color: #e5c24a; }
+.estado-vip .icono, .boton-vip .icono, .etiqueta-vip .icono { color: #c99200; }
+.boton-vip-activo { color: #7a4f00; background: #fff3c4; border-color: #e5c24a; }
+.etiqueta-vip { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0; padding: 2px 10px; font-weight: 600; color: #7a4f00; background: #fff3c4; border-radius: 10px; }

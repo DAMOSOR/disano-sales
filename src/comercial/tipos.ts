@@ -37,6 +37,8 @@ export interface Constructora {
   estadoVerificacion: EstadoVerificacion;
   /** Solo si la dirección se verificó al portal exacto. */
   ubicacion?: Ubicacion;
+  /** Cliente VIP: sale con corona en el mapa. */
+  vip?: boolean;
 }
 
 export const ESTADOS_RELACION = ['PENDIENTE DE CONFIRMACIÓN', 'VERIFICADA', 'DESCARTADA'] as const;

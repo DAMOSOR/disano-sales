@@ -36,6 +36,11 @@ export function FichaEmpresa({ empresa, onCerrar, km, enlaceMapa }: Props) {
         </button>
       </div>
       <p className={`etiqueta-tipo ${esObra ? 'tipo-obra' : esConstructora ? 'tipo-constructora' : 'tipo-instaladora'}`}>{esObra ? 'Obra' : esConstructora ? 'Constructora' : 'Instaladora eléctrica'}</p>
+      {empresa.vip && !esObra && (
+        <p className="etiqueta-vip">
+          <Icono nombre="vip" tamano={16} /> Cliente VIP
+        </p>
+      )}
       {empresa.prueba && <p className="etiqueta-prueba">Empresa ficticia de prueba</p>}
       {empresa.duplicado && (
         <p className="etiqueta-duplicado">

@@ -36,14 +36,14 @@ function base(): Firestore {
 
 /** Campos editables de cada colección (para saber qué borrar si se vacían). */
 const CAMPOS: Record<ColeccionComercial, string[]> = {
-  constructoras: ['nombre', 'cif', 'direccion', 'cp', 'municipio', 'provincia', 'telefono', 'email', 'web', 'contacto', 'fuente', 'observaciones', 'estadoVerificacion', 'ubicacion'],
+  constructoras: ['nombre', 'cif', 'direccion', 'cp', 'municipio', 'provincia', 'telefono', 'email', 'web', 'contacto', 'fuente', 'observaciones', 'estadoVerificacion', 'ubicacion', 'vip'],
   relaciones: ['constructoraId', 'instaladoraId', 'obraId', 'tipo', 'fuente', 'fechaComprobacion', 'observaciones', 'estado'],
   obras: ['nombre', 'municipio', 'provincia', 'direccion', 'cp', 'ubicacion', 'constructoraIds', 'instaladoraIds', 'jefeObraIds', 'promotor', 'importe', 'fechaAdjudicacion', 'estado', 'fuente', 'enlaceExpediente', 'observaciones'],
   oportunidades: ['obraId', 'constructoraId', 'instaladoraId', 'contacto', 'potencial', 'importeEstimado', 'estado', 'proximaAccion', 'fechaProximaAccion', 'observaciones'],
   contactos: ['nombre', 'rol', 'cargo', 'telefonos', 'emails', 'empresaTipo', 'empresaId', 'instaladoraIds', 'fuente', 'observaciones'],
   recordatorios: ['entidadTipo', 'entidadId', 'mensaje', 'fecha', 'hecho'],
   // Instaladoras (alta y edición desde la app).
-  empresas: ['nombre', 'direccion', 'cp', 'municipio', 'provincia', 'ubicacion', 'geoEstado', 'geoDetalle', 'estadoVerificacion', 'fuente'],
+  empresas: ['nombre', 'direccion', 'cp', 'municipio', 'provincia', 'ubicacion', 'geoEstado', 'geoDetalle', 'estadoVerificacion', 'fuente', 'vip'],
 };
 
 /** Prepara los datos para crear (solo campos con valor). */

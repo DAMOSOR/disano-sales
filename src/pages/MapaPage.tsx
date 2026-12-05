@@ -48,6 +48,7 @@ export default function MapaPage() {
           web: c.web,
           lat: c.ubicacion!.lat,
           lng: c.ubicacion!.lng,
+          vip: c.vip,
           tipo: 'constructora' as const,
         })),
     [comercial?.constructoras],

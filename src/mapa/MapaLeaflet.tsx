@@ -35,16 +35,22 @@ interface Props {
   controlRef?: Ref<MapaControl>;
 }
 
+const CORONA =
+  '<svg class="corona-vip" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19h-14c-.5 0 -.9 -.3 -1 -.8l-2 -10c0 -.4 .1 -.8 .5 -1.1c.4 -.2 .8 -.2 1.1 0l4.1 3.3l3.4 -5.1c.4 -.6 1.3 -.6 1.7 0l3.4 5.1l4.1 -3.3c.3 -.3 .8 -.3 1.1 0c.4 .2 .5 .6 .5 1.1l-2 10c0 .5 -.5 .8 -1 .8z"/></svg>';
+
 function icono(empresa: EmpresaMapa, seleccionada: boolean): L.DivIcon {
   const clases = [
     'marcador',
     empresa.tipo === 'constructora' ? 'marcador-constructora' : empresa.tipo === 'obra' ? 'marcador-obra' : '',
     empresa.prueba ? 'marcador-prueba' : '',
+    empresa.vip && empresa.tipo !== 'obra' ? 'marcador-vip' : '',
     seleccionada ? 'marcador-activo' : '',
   ]
     .filter(Boolean)
     .join(' ');
-  return L.divIcon({ className: clases, iconSize: [26, 26], iconAnchor: [13, 13] });
+  // Corona dorada encima del punto para las VIP.
+  const html = empresa.vip && empresa.tipo !== 'obra' ? CORONA : '';
+  return L.divIcon({ className: clases, html, iconSize: [26, 26], iconAnchor: [13, 13] });
 }
 
 export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario, onSeleccionar, controlRef }: Props) {

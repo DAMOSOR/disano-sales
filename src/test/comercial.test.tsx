@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cpCoherente, validarConstructora, validarObra, validarOportunidad, validarRelacion } from '../comercial/validacion';
 import { analizarDireccion, verificarDireccion } from '../comercial/verificarDireccion';
@@ -75,10 +75,10 @@ vi.mock('../comercial/repositorio', async (orig) => {
 
 // Leaflet necesita un navegador real: se sustituye por un componente que muestra lo que recibe.
 vi.mock('../mapa/MapaLeaflet', () => ({
-  default: ({ empresas }: { empresas: Array<{ id: string; tipo?: string }> }) => (
+  default: ({ empresas }: { empresas: Array<{ id: string; tipo?: string; vip?: boolean }> }) => (
     <ul aria-label="Marcadores">
       {empresas.map((e) => (
-        <li key={e.id} data-tipo={e.tipo ?? 'instaladora'}>
+        <li key={e.id} data-tipo={e.tipo ?? 'instaladora'} data-vip={e.vip ? 'si' : undefined}>
           {e.id}
         </li>
       ))}
@@ -560,6 +560,26 @@ describe('fichas de empresa (rediseño)', () => {
     expect(screen.queryByRole('navigation', { name: 'De un vistazo' })).not.toBeInTheDocument();
   });
 
+  it('VIP: se marca y se quita desde la ficha, tocando solo ese campo', async () => {
+    estadoComercial.constructoras = [CONSTRUCTORA];
+    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Marcar como VIP' })));
+    expect(guardado.llamadas).toEqual([{ coleccion: 'constructoras', id: 'c1', datos: { vip: true } }]);
+    cleanup();
+    guardado.llamadas = [];
+    estadoComercial.constructoras = [{ ...CONSTRUCTORA, vip: true }];
+    enRuta('/constructoras/c1', '/constructoras/:id', <EmpresaFichaPage tipo="constructora" />);
+    expect(screen.getByText('VIP', { selector: '.estado-vip' })).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'VIP · quitar' })));
+    expect(guardado.llamadas).toEqual([{ coleccion: 'constructoras', id: 'c1', datos: { vip: undefined } }]);
+  });
+
+  it('VIP en instaladoras: se guarda en su colección', async () => {
+    enRuta('/instaladoras/aselec-1', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Marcar como VIP' })));
+    expect(guardado.llamadas).toEqual([{ coleccion: 'empresas', id: 'aselec-1', datos: { vip: true } }]);
+  });
+
   it('instaladora nueva: primero se puede buscar en el listado', () => {
     enRuta('/instaladoras/nueva', '/instaladoras/:id', <EmpresaFichaPage tipo="instaladora" />);
     escribir('¿Ya está en el listado? Búscala', 'uno');
@@ -597,6 +617,13 @@ describe('mapa (rediseño)', () => {
     expect(screen.getByRole('button', { name: 'Mi ubicación' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ruta del día/ })).toHaveAttribute('href', '/ruta');
     expect(screen.getByRole('link', { name: 'Empresas cercanas' })).toHaveAttribute('href', '/empresas?cercanas=1');
+  });
+
+  it('las constructoras VIP llegan al mapa con su marca', () => {
+    estadoComercial.constructoras = [{ ...CONSTRUCTORA, vip: true }];
+    enRuta('/mapa', '/mapa', <MapaPage />);
+    const vip = within(screen.getByRole('list', { name: 'Marcadores' })).queryAllByRole('listitem').filter((m) => m.dataset.vip === 'si');
+    expect(vip.map((m) => m.textContent)).toEqual(['c1']);
   });
 
   it('el botón + ofrece dar de alta instaladora, constructora u obra', () => {
