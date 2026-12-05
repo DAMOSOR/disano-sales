@@ -140,3 +140,20 @@ describe('pantalla Empresas', () => {
     expect(screen.getByRole('list', { name: 'Listado de empresas' })).toBeInTheDocument();
   });
 });
+
+describe('aviso de carga nueva desde el ordenador', () => {
+  it('lee la fecha de Firestore en cualquier formato', async () => {
+    const { milisDe } = await import('../empresas/cargaNueva');
+    expect(milisDe({ toMillis: () => 1000 })).toBe(1000);
+    expect(milisDe(new Date(2000))).toBe(2000);
+    expect(milisDe(3000)).toBe(3000);
+    expect(milisDe(undefined)).toBe(0);
+    expect(milisDe('2026-12-05')).toBe(0);
+  });
+  it('solo descarga de nuevo si la carga es posterior a la última descarga', async () => {
+    const { hayCargaNueva } = await import('../empresas/cargaNueva');
+    expect(hayCargaNueva(2000, 1000)).toBe(true);
+    expect(hayCargaNueva(1000, 2000)).toBe(false);
+    expect(hayCargaNueva(0, 0)).toBe(false);
+  });
+});

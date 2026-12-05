@@ -8,6 +8,8 @@ export const COLECCIONES = {
   oportunidades: 'oportunidades',
   notas: 'notas',
   recordatorios: 'recordatorios',
+  /** Datos de control: meta/empresas guarda la fecha de la última carga desde el ordenador. */
+  meta: 'meta',
   /** Reservadas para fases futuras. */
   licitaciones: 'licitaciones',
   adjudicaciones: 'adjudicaciones',

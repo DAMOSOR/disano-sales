@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { collection, getDocs, getDocsFromCache, getDocsFromServer } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getDocs, getDocsFromCache, getDocsFromServer } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { COLECCIONES } from '../firebase/colecciones';
 import { documentoAEmpresa } from './convertir';
 import type { Empresa } from './tipos';
+import { hayCargaNueva, milisDe } from './cargaNueva';
 
 /** Tiempo durante el que se reutiliza la copia local antes de volver a pedir al servidor. */
 const REFRESCO_MS = 12 * 60 * 60 * 1000;
@@ -67,6 +68,16 @@ export function EmpresasProvider({ children }: { children: ReactNode }) {
     try {
       let snap = null;
       // 1) Copia local reciente: no gasta lecturas.
+      if (!forzarServidor && marca && Date.now() - marca < REFRESCO_MS) {
+        try {
+          // Una sola lectura: ¿se han cargado empresas desde el ordenador después de la última descarga?
+          const meta = await getDocFromServer(doc(db, COLECCIONES.meta, 'empresas'));
+          if (hayCargaNueva(milisDe(meta.data()?.actualizadoEn), marca)) throw new Error('carga nueva');
+        } catch (e) {
+          // Sin conexión o sin marca: se sigue con la copia local. Con carga nueva: se descarga del servidor.
+          if (e instanceof Error && e.message === 'carga nueva') forzarServidor = true;
+        }
+      }
       if (!forzarServidor && marca && Date.now() - marca < REFRESCO_MS) {
         try {
           const local = await getDocsFromCache(ref);
