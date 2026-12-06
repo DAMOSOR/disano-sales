@@ -29,6 +29,12 @@ const TIPOS: Array<[TipoRuta, NombreIcono, string, string]> = [
   ['constructoras', 'constructora', 'Constructoras', 'constructoras'],
   ['constructoras-obra', 'constructora', 'Constructoras con obra', 'constructoras con obra'],
 ];
+/** Con «Solo VIP» no hay obras: se elige entre instaladoras, constructoras o ambas. */
+const TIPOS_VIP: Array<[TipoRuta, NombreIcono, string]> = [
+  ['todo', 'mezcla', 'Ambas'],
+  ['instaladoras', 'instaladora', 'Instaladoras'],
+  ['constructoras', 'constructora', 'Constructoras'],
+];
 const PRIORIDADES: Array<[keyof Prioridades, NombreIcono, string]> = [
   ['recordatorios', 'recordatorio', 'Recordatorios'],
   ['sinNotas', 'reloj', 'Sin notas hace tiempo'],
@@ -48,6 +54,7 @@ const CLAVE_SUGERENCIA = 'disano-ruta-sugerida';
 interface Recordada {
   abierto: boolean;
   tipo: TipoRuta;
+  soloVip: boolean;
   desde: 'gps' | 'municipio';
   municipio: string;
   radio: number | null;
@@ -85,6 +92,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   const [recordada] = useState(leerRecordada);
   const [abierto, setAbierto] = useState(recordada.abierto ?? false);
   const [tipo, setTipo] = useState<TipoRuta>(recordada.tipo ?? 'todo');
+  const [soloVip, setSoloVip] = useState(recordada.soloVip ?? false);
   const [desde, setDesde] = useState<'gps' | 'municipio'>(recordada.desde ?? 'gps');
   const [municipio, setMunicipio] = useState(recordada.municipio ?? '');
   const [radio, setRadio] = useState<number | null>(recordada.radio === undefined ? 25 : recordada.radio);
@@ -95,8 +103,8 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   const [excluir, setExcluir] = useState<Set<string>>(new Set(recordada.excluir ?? []));
 
   useEffect(() => {
-    guardarRecordada({ abierto, tipo, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir: [...excluir] });
-  }, [abierto, tipo, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir]);
+    guardarRecordada({ abierto, tipo, soloVip, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir: [...excluir] });
+  }, [abierto, tipo, soloVip, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir]);
 
   // Al volver de una ficha: deja la pantalla donde estaba.
   useEffect(() => {
@@ -106,7 +114,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
     }
   }, [recordada]);
   const recordarScroll = () => {
-    guardarRecordada({ abierto, tipo, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir: [...excluir], scroll: zonaScroll()?.scrollTop ?? 0 });
+    guardarRecordada({ abierto, tipo, soloVip, desde, municipio, radio, cuantas, prioridades, sugeridas, salida, excluir: [...excluir], scroll: zonaScroll()?.scrollTop ?? 0 });
   };
   const [ultimaNota, setUltimaNota] = useState<Map<string, number> | null>(null);
   const [calculando, setCalculando] = useState(false);
@@ -159,10 +167,11 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
       const fuera = otra ? new Set([...excluir, ...(sugeridas ?? []).map(claveParada)]) : new Set<string>();
       const lista = sugerirRuta(
         { candidatas, obras, recordatorios, ultimaNota: notas ?? new Map() },
-        { salida: punto, radioKm: radio, paradas: cuantas, tipo, prioridades: prio, ahora: new Date(), excluir: fuera },
+        { salida: punto, radioKm: radio, paradas: cuantas, tipo, soloVip, prioridades: prio, ahora: new Date(), excluir: fuera },
       );
       if (lista.length === 0) {
-        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : `No hay ${TIPOS.find(([t]) => t === tipo)![3]} con ubicación en ese radio. Prueba con uno mayor.`);
+        const que = soloVip ? `clientes VIP${tipo === 'instaladoras' ? ' instaladoras' : tipo === 'constructoras' ? ' constructoras' : ''}` : TIPOS.find(([t]) => t === tipo)![3];
+        setAviso(otra ? 'No quedan más sugerencias en ese radio.' : `No hay ${que} con ubicación en ese radio. Prueba con uno mayor.`);
         if (!otra) setSugeridas(null);
         return;
       }
@@ -177,6 +186,14 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
   // Al cambiar de tipo, la lista anterior ya no corresponde.
   const elegirTipo = (t: TipoRuta) => {
     setTipo(t);
+    setSugeridas(null);
+    setConfirmar(false);
+    setAviso('');
+  };
+  // «Solo VIP»: las obras no son clientes, así que el tipo pasa a instaladoras, constructoras o ambas.
+  const elegirVip = (v: boolean) => {
+    setSoloVip(v);
+    if (v && !TIPOS_VIP.some(([t]) => t === tipo)) setTipo('todo');
     setSugeridas(null);
     setConfirmar(false);
     setAviso('');
@@ -225,8 +242,16 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
       </div>
       <small className="ayuda">Según tus obras, sus empresas y tus recordatorios. Solo entra lo que tiene ubicación en el mapa.</small>
 
+      <div className="filtros" role="group" aria-label="Clientes">
+        <button type="button" disabled={calculando} className={`filtro ${!soloVip ? 'filtro-activo' : ''}`} aria-pressed={!soloVip} onClick={() => elegirVip(false)}>
+          Todos
+        </button>
+        <button type="button" disabled={calculando} className={`filtro ${soloVip ? 'filtro-activo' : ''}`} aria-pressed={soloVip} onClick={() => elegirVip(true)}>
+          <Icono nombre="vip" /> Solo VIP
+        </button>
+      </div>
       <div className="sugerir-tipos" role="group" aria-label="Tipo de ruta">
-        {TIPOS.map(([t, icono, texto]) => (
+        {(soloVip ? TIPOS_VIP : TIPOS).map(([t, icono, texto]) => (
           <button key={t} type="button" disabled={calculando} className={`filtro ${tipo === t ? 'filtro-activo' : ''}`} aria-pressed={tipo === t} onClick={() => elegirTipo(t)}>
             <Icono nombre={icono} /> {texto}
           </button>
@@ -273,7 +298,7 @@ export function SugerirRuta({ candidatas }: { candidatas: Parada[] }) {
         </label>
       </div>
       <div className="filtros" role="group" aria-label="Dar prioridad a">
-        {PRIORIDADES.filter(([k]) => k !== 'vinculadas' || tipo === 'todo').map(([k, icono, t]) => (
+        {PRIORIDADES.filter(([k]) => k !== 'vinculadas' || (tipo === 'todo' && !soloVip)).map(([k, icono, t]) => (
           <button key={k} type="button" className={`filtro ${prioridades[k] ? 'filtro-activo' : ''}`} aria-pressed={prioridades[k]} onClick={() => setPrioridades((p) => ({ ...p, [k]: !p[k] }))}>
             <Icono nombre={icono} /> {t}
           </button>

@@ -331,6 +331,36 @@ describe('ruta sugerida: pantalla', () => {
     expect(screen.queryByRole('region', { name: 'Ruta sugerida' })).not.toBeInTheDocument();
   });
 
+  it('«Solo VIP»: solo clientes VIP, eligiendo instaladoras, constructoras o ambas', async () => {
+    vipFalso.activo = true;
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Solo VIP' }));
+    const tipos = within(panel).getByRole('group', { name: 'Tipo de ruta' });
+    expect(within(tipos).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Ambas', 'Instaladoras', 'Constructoras']);
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    const nombres = () => within(panel).getAllByRole('listitem', { name: /^Sugerida/ }).map((x) => x.getAttribute('aria-label'));
+    expect(nombres().length).toBeGreaterThan(0);
+    expect(nombres().every((n) => n?.endsWith('(VIP)'))).toBe(true);
+    expect(nombres()).not.toContainEqual(expect.stringMatching(/Obra/));
+    fireEvent.click(within(tipos).getByRole('button', { name: 'Instaladoras' }));
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    expect(nombres()).toEqual(['Sugerida 1: PRUEBA Instaladora Cerca (VIP)']);
+  });
+
+  it('«Solo VIP» sin clientes VIP: avisa y no inventa paradas', async () => {
+    pantalla();
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));
+    const panel = screen.getByRole('region', { name: 'Ruta sugerida' });
+    fireEvent.change(within(panel).getByLabelText('Radio'), { target: { value: '' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Solo VIP' }));
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: 'Sugerir ruta' })));
+    expect(within(panel).getByRole('alert')).toHaveTextContent('No hay clientes VIP con ubicación en ese radio');
+    expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
+  });
+
   it('se elige el tipo de ruta y el radio llega a 250 km', async () => {
     pantalla();
     fireEvent.click(screen.getByRole('button', { name: 'Sugerir ruta' }));

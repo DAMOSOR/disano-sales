@@ -34,6 +34,8 @@ export interface OpcionesSugerencia {
   paradas: number;
   /** Sin indicar = 'todo'. */
   tipo?: TipoRuta;
+  /** Solo clientes VIP (instaladoras y constructoras marcadas como VIP; las obras no entran). */
+  soloVip?: boolean;
   prioridades: Prioridades;
   ahora: Date;
   /** Claves "tipo:id" que no se deben proponer (descartadas o ya sugeridas). */
@@ -85,7 +87,7 @@ export function sugerirRuta(datos: DatosSugerencia, op: OpcionesSugerencia): Par
   const cerradas = new Set(datos.obras.filter(cerrada).map((o) => `obra:${o.id}`));
   const obrasDe = obrasPorEmpresa(obras);
   const candidatas = datos.candidatas.filter(
-    (c) => !cerradas.has(claveParada(c)) && (tipo === 'todo' || (tipo.startsWith(c.tipo) && (!conObra || obrasDe.has(claveParada(c))))),
+    (c) => !cerradas.has(claveParada(c)) && (!op.soloVip || c.vip === true) && (tipo === 'todo' || (tipo.startsWith(c.tipo) && (!conObra || obrasDe.has(claveParada(c))))),
   );
   const porClave = new Map(candidatas.map((c) => [claveParada(c), c]));
 
