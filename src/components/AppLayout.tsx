@@ -27,6 +27,9 @@ export function AppLayout() {
       <header className="cabecera">
         <span className="marca-pequena">DISANO SALES</span>
         <div className="cabecera-acciones">
+          <Link to="/estadisticas" className="boton-campana" aria-label="Estadísticas">
+            <Icono nombre="estadisticas" tamano={24} />
+          </Link>
           <Link to="/ruta" className="boton-campana" aria-label={`Ruta del día: ${paradasPendientes} paradas`}>
             <Icono nombre="ruta" tamano={24} />{paradasPendientes > 0 && <span className="campana-numero">{paradasPendientes}</span>}
           </Link>

@@ -1,5 +1,5 @@
 import {
-  IconArrowBackUp, IconArrowsShuffle, IconBell, IconBolt, IconBuilding, IconCalendar, IconCheck, IconClock, IconCrane, IconCrownFilled,
+  IconArrowBackUp, IconArrowsShuffle, IconBell, IconBolt, IconBuilding, IconCalendar, IconChartBar, IconCheck, IconClock, IconCrane, IconCrownFilled,
   IconCurrentLocation, IconDeviceMobile, IconHelmet, IconLink, IconMail, IconMap, IconMapPin, IconMicrophone, IconPhone,
   IconPlayerPlay, IconPlayerStop, IconRefresh, IconRoute, IconSparkles, IconTarget, IconX, type Icon,
 } from '@tabler/icons-react';
@@ -32,6 +32,7 @@ const ICONOS = {
   abrir: IconPlayerPlay,
   cerrar: IconX,
   vip: IconCrownFilled,
+  estadisticas: IconChartBar,
 } satisfies Record<string, Icon>;
 export type NombreIcono = keyof typeof ICONOS;
 
@@ -49,6 +50,7 @@ const TONO: Partial<Record<NombreIcono, string>> = {
   sugerir: 'rosa',
   recordatorio: 'rojo',
   vip: 'oro',
+  estadisticas: 'azul',
 };
 
 /**

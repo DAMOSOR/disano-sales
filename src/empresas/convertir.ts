@@ -25,5 +25,6 @@ export function documentoAEmpresa(id: string, d: Record<string, unknown>): Empre
     duplicado: dup && (dup.estado === 'PROBABLE' || dup.estado === 'POSIBLE') ? dup : undefined,
     estadoVerificacion: d.estadoVerificacion === 'VERIFICADA' ? 'VERIFICADA' : undefined,
     vip: d.vip === true ? true : undefined,
+    rankingSector: typeof d.rankingSector === 'number' ? d.rankingSector : undefined,
   };
 }

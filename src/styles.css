@@ -737,3 +737,30 @@ body { font-size: 17px; -webkit-tap-highlight-color: transparent; }
 .marca-vip { display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; padding: 1px 8px; font-size: 0.8rem; font-weight: 700; color: #7a4f00; background: #fff3c4; border: 1px solid #e5c24a; border-radius: 10px; }
 .marca-vip .icono, .motivo-vip .icono { color: #c99200; }
 .motivo-vip { color: #7a4f00; background: #fff3c4; }
+
+/* Estadísticas */
+.mapa-calor { height: 340px; border-radius: 10px; overflow: hidden; border: 1px solid #ddd; }
+.capa-calor { pointer-events: none; }
+.leyenda-calor { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--gris); }
+.leyenda-calor-barra { flex: 1; max-width: 220px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #2c7bb6, #00a6ca, #5ccf8a, #f9d057, #f29e2e, #d7191c); }
+.barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.barra-fila { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 2px 8px; width: 100%; padding: 8px 10px; border: 1px solid #e3e3e3; border-radius: 8px; background: #fff; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+summary.barra-fila { list-style: none; }
+summary.barra-fila::-webkit-details-marker { display: none; }
+.barra-elegida { border-color: var(--obra-borde); background: var(--obra-fondo); }
+.barra-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.barra { height: 12px; border-radius: 6px; background: #f0f0f0; overflow: hidden; }
+.barra > span { display: block; height: 100%; min-width: 4px; border-radius: 6px; background: var(--obra); }
+.barra-municipio > span { background: #e0a040; }
+.barra-numero { min-width: 2ch; text-align: right; }
+.barra-detalle { grid-column: 1 / -1; color: var(--gris); }
+.barra-obras { margin: 4px 0 8px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.resumen-atencion { margin: 4px 0; }
+.lista-ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-ranking > li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid #e3e3e3; border-radius: 8px; background: #fff; }
+.lista-ranking > li.ranking-vip { border-color: #e5c24a; background: #fffbea; }
+.ranking-puesto { flex: none; min-width: 40px; padding: 2px 6px; border-radius: 6px; background: var(--azul-claro); color: var(--azul); font-weight: 700; text-align: center; }
+.ranking-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ranking-datos small { color: var(--gris); }
+/* Cabecera con cuatro botones: en móviles estrechos, más juntos. */
+@media (max-width: 400px) { .cabecera-acciones { gap: 2px; } .cabecera .boton-campana { min-width: 40px; } }
