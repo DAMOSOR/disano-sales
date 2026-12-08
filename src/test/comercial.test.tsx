@@ -763,6 +763,23 @@ describe('recordatorios', () => {
     expect(screen.getByText('PRUEBA hecho')).toBeInTheDocument();
   });
 
+  it('la pantalla general permite editar un recordatorio ahí mismo', async () => {
+    estadoComercial.obras = [OBRA_R];
+    estadoComercial.recordatorios = [VENCIDO];
+    enRuta('/recordatorios', '/recordatorios', <RecordatoriosPage />);
+    const item = screen.getByRole('listitem', { name: 'Recordatorio: PRUEBA llamar al jefe de obra' });
+    fireEvent.click(within(item).getByRole('button', { name: 'Editar' }));
+    const form = screen.getByRole('form', { name: 'Editar recordatorio' });
+    expect(within(form).getByLabelText('Mensaje')).toHaveValue('PRUEBA llamar al jefe de obra');
+    fireEvent.change(within(form).getByLabelText('Mensaje'), { target: { value: 'PRUEBA llamar mañana' } });
+    fireEvent.change(within(form).getByLabelText('Día'), { target: { value: '2099-06-01' } });
+    fireEvent.change(within(form).getByLabelText('Hora'), { target: { value: '09:15' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar recordatorio' }));
+    await waitFor(() => expect(guardado.llamadas).toHaveLength(1));
+    expect(guardado.llamadas[0]).toMatchObject({ coleccion: 'recordatorios', id: 'r1', datos: { mensaje: 'PRUEBA llamar mañana', fecha: '2099-06-01T09:15' } });
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Editar recordatorio' })).not.toBeInTheDocument());
+  });
+
   it('enlace al calendario con la hora local de Madrid', () => {
     const url = new URL(enlaceCalendario(FUTURO, 'PRUEBA Alfa'));
     expect(url.searchParams.get('dates')).toBe('20990501T103000/20990501T110000');

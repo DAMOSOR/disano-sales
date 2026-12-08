@@ -171,7 +171,7 @@ export function ItemRecordatorio({
   );
 }
 
-function FormRecordatorio({
+export function FormRecordatorio({
   inicial,
   onGuardar,
   onCerrar,

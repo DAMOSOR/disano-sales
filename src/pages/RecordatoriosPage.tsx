@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useComercial } from '../comercial/ComercialContext';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { eliminarRecordatorio, guardarRecordatorio } from '../comercial/repositorio';
-import { ItemRecordatorio, useAhora } from '../comercial/componentes/Recordatorios';
+import { FormRecordatorio, ItemRecordatorio, useAhora } from '../comercial/componentes/Recordatorios';
 import { vencido } from '../comercial/recordatorios';
 import type { Recordatorio } from '../comercial/tipos';
 import { Icono } from '../components/Icono';
@@ -19,6 +19,7 @@ export default function RecordatoriosPage() {
   const ahora = useAhora();
   const [verHechos, setVerHechos] = useState(false);
   const [fallo, setFallo] = useState('');
+  const [editando, setEditando] = useState<string | null>(null);
 
   const nombreDe = (r: Recordatorio) =>
     (r.entidadTipo === 'obra'
@@ -36,13 +37,20 @@ export default function RecordatoriosPage() {
     }
   };
 
-  const fila = (r: Recordatorio) => (
+  const fila = (r: Recordatorio) =>
+    editando === r.id ? (
+      <li key={r.id}>
+        <p className="recordatorio-de"><Icono nombre={r.entidadTipo} cuadro /> {nombreDe(r)}</p>
+        <FormRecordatorio inicial={r} onCerrar={() => setEditando(null)} onGuardar={(d) => guardarRecordatorio(r.id, d, autor)} />
+      </li>
+    ) : (
     <ItemRecordatorio
       key={r.id}
       r={r}
       nombre={nombreDe(r)}
       ahora={ahora}
       onHecho={() => void hacer(guardarRecordatorio(r.id, { hecho: !r.hecho }, autor))}
+      onEditar={() => setEditando(r.id)}
       onEliminar={() => void hacer(eliminarRecordatorio(r.id))}
       enlace={
         <Link className="recordatorio-de" to={`${RUTA[r.entidadTipo]}/${r.entidadId}`}>
