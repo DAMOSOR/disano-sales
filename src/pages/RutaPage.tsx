@@ -12,6 +12,7 @@ import { useEmpresasDeObra } from '../ruta/empresasDeObra';
 import { claveParada, enlacesGoogleMaps, kmTotales, ordenarPorCercania, PARADAS_POR_TRAMO, useRuta, type Parada } from '../ruta/ruta';
 import { Icono } from '../components/Icono';
 import { CoronaNumero, MarcaVip } from '../ruta/MarcaVip';
+import { anularVisita, registrarVisita } from '../ruta/visitas';
 
 const RUTA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
 const TIPO = { obra: 'Obra', constructora: 'Constructora', instaladora: 'Instaladora' } as const;
@@ -67,7 +68,25 @@ export default function RutaPage() {
     [xs[i], xs[i + d]] = [xs[i + d], xs[i]];
     cambiar(xs);
   };
-  const marcar = (i: number) => cambiar(paradas.map((p, j) => (j === i ? { ...p, hecha: !p.hecha } : p)));
+  // «Visitada» guarda la visita para las estadísticas; «Pendiente» la quita.
+  const marcar = (i: number) => {
+    const p = paradas[i];
+    setAviso('');
+    if (!p.hecha) {
+      let visitaId: string | undefined;
+      try {
+        const r = registrarVisita(p, new Date());
+        visitaId = r.id;
+        r.guardada.catch(() => setAviso('No se ha podido guardar la visita en las estadísticas.'));
+      } catch {
+        setAviso('No se ha podido guardar la visita en las estadísticas.');
+      }
+      cambiar(paradas.map((x, j) => (j === i ? { ...x, hecha: true, visitaId } : x)));
+    } else {
+      if (p.visitaId) anularVisita(p.visitaId).catch(() => setAviso('No se ha podido quitar la visita de las estadísticas.'));
+      cambiar(paradas.map((x, j) => (j === i ? { ...x, hecha: false, visitaId: undefined } : x)));
+    }
+  };
 
   const enlaces = enlacesGoogleMaps(paradas);
   const pendientes = paradas.filter((p) => !p.hecha).length;

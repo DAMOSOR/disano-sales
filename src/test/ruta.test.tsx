@@ -21,6 +21,15 @@ vi.mock('../empresas/EmpresasContext', () => ({
 }));
 const notasFalsas = vi.hoisted(() => ({ mapa: new Map<string, number>() }));
 vi.mock('../comercial/repositorio', () => ({ fechasUltimaNota: async () => notasFalsas.mapa }));
+const visitasFalsas = vi.hoisted(() => ({ registradas: [] as Array<{ id: string; tipo: string; entidadId: string }>, anuladas: [] as string[] }));
+vi.mock('../ruta/visitas', () => ({
+  registrarVisita: (p: { tipo: string; id: string }) => {
+    const id = `v${visitasFalsas.registradas.length + 1}`;
+    visitasFalsas.registradas.push({ id, tipo: p.tipo, entidadId: p.id });
+    return { id, guardada: Promise.resolve() };
+  },
+  anularVisita: async (id: string) => void visitasFalsas.anuladas.push(id),
+}));
 vi.mock('../mapa/geolocalizacion', () => ({ obtenerPosicion: async () => ({ lat: 39.47, lng: -0.376, precision: 10 }) }));
 
 import RutaPage from '../pages/RutaPage';
@@ -96,7 +105,16 @@ describe('ruta del día: pantallas', () => {
     expect(paradas[0]).toHaveAccessibleName('Parada 1: PRUEBA Instaladora Cerca');
     expect(within(paradas[0]).getByRole('link', { name: /PRUEBA Instaladora Cerca/ })).toHaveAttribute('href', '/instaladoras/i1');
 
+    visitasFalsas.registradas = [];
+    visitasFalsas.anuladas = [];
     fireEvent.click(within(paradas[0]).getByRole('button', { name: 'Visitada' }));
+    // Se guarda la visita para las estadísticas; «Pendiente» la quita y al volver a marcar se guarda otra.
+    expect(visitasFalsas.registradas).toEqual([{ id: 'v1', tipo: 'instaladora', entidadId: 'i1' }]);
+    expect(leerRuta()[0]).toMatchObject({ hecha: true, visitaId: 'v1' });
+    fireEvent.click(within(screen.getAllByRole('listitem', { name: /^Parada/ })[0]).getByRole('button', { name: 'Pendiente' }));
+    expect(visitasFalsas.anuladas).toEqual(['v1']);
+    fireEvent.click(within(screen.getAllByRole('listitem', { name: /^Parada/ })[0]).getByRole('button', { name: 'Visitada' }));
+    expect(visitasFalsas.registradas.map((v) => v.id)).toEqual(['v1', 'v2']);
     const maps = screen.getByRole('link', { name: 'Abrir en Google Maps' });
     expect(new URL(maps.getAttribute('href')!).searchParams.get('destination')).toBe('39.98,-0.05');
     expect(screen.getByText(/1 parada pendiente · 1 visitadas/)).toBeInTheDocument();
@@ -104,6 +122,8 @@ describe('ruta del día: pantallas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vaciar ruta' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, vaciar' }));
     expect(leerRuta()).toEqual([]);
+    // Vaciar la ruta no borra las visitas ya hechas.
+    expect(visitasFalsas.anuladas).toEqual(['v1']);
   });
 });
 

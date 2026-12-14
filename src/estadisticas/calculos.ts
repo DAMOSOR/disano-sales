@@ -1,4 +1,5 @@
 import type { Constructora, EstadoObra, Obra } from '../comercial/tipos';
+import type { Visita } from '../ruta/visitas';
 import { provinciaDeCp } from '../comercial/direccion';
 import type { Empresa } from '../empresas/tipos';
 
@@ -115,4 +116,56 @@ export function haceCuanto(ms: number, ahora: Date): string {
   if (dias < 45) return dias === 1 ? 'hace 1 día' : `hace ${dias} días`;
   const meses = Math.floor(dias / 30);
   return `hace ${meses} meses`;
+}
+
+// ---------- Visitas (al marcar «Visitada» en la ruta) ----------
+
+export type PeriodoVisitas = 'semana' | 'mes' | 'trimestre' | 'todo';
+const dosCifras = (n: number) => String(n).padStart(2, '0');
+const diaLocal = (d: Date) => `${d.getFullYear()}-${dosCifras(d.getMonth() + 1)}-${dosCifras(d.getDate())}`;
+
+/** Primer día (AAAA-MM-DD) que cuenta en el periodo: semana desde el lunes, mes desde el día 1. */
+export function inicioPeriodo(p: PeriodoVisitas, ahora: Date): string | null {
+  if (p === 'todo') return null;
+  const d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  if (p === 'semana') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  else if (p === 'mes') d.setDate(1);
+  else d.setDate(d.getDate() - 90);
+  return diaLocal(d);
+}
+
+export interface VisitadaResumen {
+  tipo: Visita['tipo'];
+  entidadId: string;
+  nombre: string;
+  municipio?: string;
+  veces: number;
+  /** "AAAA-MM-DDTHH:MM" de la última visita. */
+  ultima: string;
+}
+
+/** Visitas del periodo: por tipo, por empresa/obra (más visitadas primero) y por día (más reciente primero). */
+export function resumenVisitas(visitas: Visita[], periodo: PeriodoVisitas, ahora: Date, tipo: Visita['tipo'] | 'todo' = 'todo') {
+  const desde = inicioPeriodo(periodo, ahora);
+  const lista = visitas
+    .filter((v) => (!desde || v.fecha.slice(0, 10) >= desde) && (tipo === 'todo' || v.tipo === tipo))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const porTipo = { obra: 0, constructora: 0, instaladora: 0 };
+  const visitadas = new Map<string, VisitadaResumen>();
+  const dias = new Map<string, Visita[]>();
+  for (const v of lista) {
+    porTipo[v.tipo]++;
+    const k = `${v.tipo}:${v.entidadId}`;
+    const r = visitadas.get(k);
+    if (r) r.veces++;
+    else visitadas.set(k, { tipo: v.tipo, entidadId: v.entidadId, nombre: v.nombre, municipio: v.municipio, veces: 1, ultima: v.fecha });
+    const dia = v.fecha.slice(0, 10);
+    dias.set(dia, [...(dias.get(dia) ?? []), v]);
+  }
+  return {
+    total: lista.length,
+    porTipo,
+    visitadas: [...visitadas.values()].sort((a, b) => b.veces - a.veces || b.ultima.localeCompare(a.ultima)),
+    dias: [...dias.entries()].map(([dia, vs]) => ({ dia, visitas: [...vs].sort((a, b) => a.fecha.localeCompare(b.fecha)) })),
+  };
 }

@@ -7,6 +7,8 @@ import { Icono, type NombreIcono } from '../components/Icono';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import {
   clasificadas,
+  resumenVisitas,
+  type PeriodoVisitas,
   haceCuanto,
   obrasPorZona,
   provinciasConRanking,
@@ -17,6 +19,7 @@ import {
 } from '../estadisticas/calculos';
 import MapaCalor from '../estadisticas/MapaCalor';
 import { MarcaVip } from '../ruta/MarcaVip';
+import { leerVisitas, type Visita } from '../ruta/visitas';
 
 const CAPAS: Array<[CapaCalor, NombreIcono, string]> = [
   ['instaladora', 'instaladora', 'Instaladoras'],
@@ -52,6 +55,7 @@ export default function EstadisticasPage() {
     <div className="pagina estadisticas">
       <h1 className="con-icono"><Icono nombre="estadisticas" cuadro /> Estadísticas</h1>
       {cargando && <p className="nota">Cargando datos…</p>}
+      <Visitas empresas={empresas} constructoras={constructoras} obras={obras} />
       <Calor empresas={empresas} constructoras={constructoras} obras={obras} />
       <ObrasPorZona obras={obras} />
       <MejoresSinAtender empresas={empresas} />
@@ -98,6 +102,139 @@ function Calor({ empresas, constructoras, obras }: DatosEstadisticas) {
       <p className="nota">
         {puntos.length} en el mapa{sinUbicacion > 0 && ` · ${sinUbicacion} sin ubicación (no salen)`}
       </p>
+    </section>
+  );
+}
+
+const PERIODOS: Array<[PeriodoVisitas, string]> = [
+  ['semana', 'Esta semana'],
+  ['mes', 'Este mes'],
+  ['trimestre', 'Últimos 3 meses'],
+  ['todo', 'Todo'],
+];
+const TIPOS_VISITA: Array<[Visita['tipo'] | 'todo', string]> = [
+  ['todo', 'Todas'],
+  ['obra', 'Obras'],
+  ['constructora', 'Constructoras'],
+  ['instaladora', 'Instaladoras'],
+];
+const RUTA_FICHA = { obra: '/obras', constructora: '/constructoras', instaladora: '/instaladoras' } as const;
+const fechaCorta = (f: string, conDia = false) =>
+  new Date(f).toLocaleDateString('es-ES', { ...(conDia ? { weekday: 'long' } : {}), day: 'numeric', month: 'short', ...(f.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}) });
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Visitas hechas con la ruta del día: cuántas, a quién y qué días. */
+function Visitas({ empresas, constructoras, obras }: DatosEstadisticas) {
+  const [visitas, setVisitas] = useState<Visita[] | null>(null);
+  const [error, setError] = useState('');
+  const [periodo, setPeriodo] = useState<PeriodoVisitas>('mes');
+  const [tipo, setTipo] = useState<Visita['tipo'] | 'todo'>('todo');
+  const [vista, setVista] = useState<'empresa' | 'dia'>('empresa');
+  const ahora = useMemo(() => new Date(), []);
+
+  useEffect(() => {
+    let vivo = true;
+    leerVisitas()
+      .then((v) => vivo && setVisitas(v))
+      .catch(() => vivo && setError('No se han podido leer las visitas.'));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  // Nombre y VIP actuales (si la ficha sigue existiendo); si no, el guardado en la visita.
+  const actual = useMemo(() => {
+    const m = new Map<string, { nombre: string; vip: boolean }>();
+    for (const o of obras) m.set(`obra:${o.id}`, { nombre: o.nombre, vip: false });
+    for (const c of constructoras) m.set(`constructora:${c.id}`, { nombre: c.nombre, vip: c.vip === true });
+    for (const e of empresas) m.set(`instaladora:${e.id}`, { nombre: e.nombre, vip: e.vip === true });
+    return m;
+  }, [empresas, constructoras, obras]);
+  const r = useMemo(() => (visitas ? resumenVisitas(visitas, periodo, ahora, tipo) : null), [visitas, periodo, ahora, tipo]);
+
+  const enlace = (v: { tipo: Visita['tipo']; entidadId: string; nombre: string }) => {
+    const a = actual.get(`${v.tipo}:${v.entidadId}`);
+    return (
+      <>
+        {a ? (
+          <Link className="con-icono" to={`${RUTA_FICHA[v.tipo]}/${encodeURIComponent(v.entidadId)}`}>
+            <Icono nombre={v.tipo} tamano={16} /> {a.nombre}
+          </Link>
+        ) : (
+          <span className="con-icono"><Icono nombre={v.tipo} tamano={16} /> {v.nombre} (eliminada)</span>
+        )}
+        {a?.vip && <MarcaVip />}
+      </>
+    );
+  };
+
+  return (
+    <section className="bloque" aria-label="Visitas">
+      <h2>Visitas</h2>
+      <small className="ayuda">Se apuntan al marcar «Visitada» en la ruta del día (y se quitan si la vuelves a dejar «Pendiente»).</small>
+      <div className="filtros" role="group" aria-label="Periodo">
+        {PERIODOS.map(([p, t]) => (
+          <button key={p} type="button" className={`filtro ${periodo === p ? 'filtro-activo' : ''}`} aria-pressed={periodo === p} onClick={() => setPeriodo(p)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="filtros" role="group" aria-label="Tipo visitado">
+        {TIPOS_VISITA.map(([t, texto]) => (
+          <button key={t} type="button" className={`filtro ${tipo === t ? 'filtro-activo' : ''}`} aria-pressed={tipo === t} onClick={() => setTipo(t)}>
+            {texto}
+          </button>
+        ))}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!r && !error && <p className="nota">Leyendo visitas…</p>}
+      {r && r.total === 0 && <p className="nota">{visitas?.length ? 'Ninguna visita en este periodo.' : 'Todavía no hay visitas registradas.'}</p>}
+      {r && r.total > 0 && (
+        <>
+          <div className="cifras-visitas">
+            <div><strong>{r.total}</strong><small>{r.total === 1 ? 'visita' : 'visitas'}</small></div>
+            <div><strong>{r.visitadas.length}</strong><small>{r.visitadas.length === 1 ? 'visitada' : 'distintas'}</small></div>
+            <div><strong>{r.dias.length}</strong><small>{r.dias.length === 1 ? 'día de ruta' : 'días de ruta'}</small></div>
+          </div>
+          <p className="nota">
+            {[plural(r.porTipo.obra, 'obra', 'obras'), plural(r.porTipo.constructora, 'constructora', 'constructoras'), plural(r.porTipo.instaladora, 'instaladora', 'instaladoras')].join(' · ')}
+          </p>
+          <div className="filtros" role="group" aria-label="Ver visitas">
+            <button type="button" className={`filtro ${vista === 'empresa' ? 'filtro-activo' : ''}`} aria-pressed={vista === 'empresa'} onClick={() => setVista('empresa')}>
+              Por empresa u obra
+            </button>
+            <button type="button" className={`filtro ${vista === 'dia' ? 'filtro-activo' : ''}`} aria-pressed={vista === 'dia'} onClick={() => setVista('dia')}>
+              Por día
+            </button>
+          </div>
+          {vista === 'empresa' ? (
+            <ul className="lista-visitas" aria-label="Visitadas">
+              {r.visitadas.map((v) => (
+                <li key={`${v.tipo}:${v.entidadId}`}>
+                  {enlace(v)}
+                  <small>{[v.municipio, plural(v.veces, 'visita', 'visitas'), `última ${fechaCorta(v.ultima)}`].filter(Boolean).join(' · ')}</small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="dias-visitas">
+              {r.dias.map((d) => (
+                <section key={d.dia} aria-label={`Visitas del ${d.dia}`}>
+                  <h3>{fechaCorta(d.dia, true)} · {plural(d.visitas.length, 'visita', 'visitas')}</h3>
+                  <ul className="lista-visitas">
+                    {d.visitas.map((v) => (
+                      <li key={v.id}>
+                        {enlace(v)}
+                        <small>{[v.fecha.slice(11, 16), v.municipio].filter(Boolean).join(' · ')}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }

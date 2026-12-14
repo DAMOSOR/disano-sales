@@ -13,6 +13,8 @@ export interface Parada {
   vip?: boolean;
   /** Ya visitada hoy. */
   hecha?: boolean;
+  /** Visita guardada al marcarla (para quitarla si se vuelve a dejar pendiente). */
+  visitaId?: string;
 }
 
 const CLAVE = 'disano-ruta-del-dia';

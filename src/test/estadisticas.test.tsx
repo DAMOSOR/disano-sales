@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import type { Obra } from '../comercial/tipos';
 import type { Empresa } from '../empresas/tipos';
-import { clasificadas, obrasPorZona, puntosCalor } from '../estadisticas/calculos';
+import { clasificadas, inicioPeriodo, obrasPorZona, puntosCalor, resumenVisitas } from '../estadisticas/calculos';
+import type { Visita } from '../ruta/visitas';
 import { documentoAEmpresa } from '../empresas/convertir';
 
 // ---------- Datos ficticios solo para pruebas ----------
@@ -41,6 +42,14 @@ const NOTAS = new Map([
 vi.mock('../empresas/EmpresasContext', () => ({ useEmpresas: () => ({ empresas: EMPRESAS, cargando: false }) }));
 vi.mock('../comercial/ComercialContext', () => ({ useComercial: () => ({ constructoras: [], obras: OBRAS, cargando: false }) }));
 vi.mock('../comercial/repositorio', () => ({ fechasUltimaNota: async () => NOTAS }));
+// 14 dic 2026 es lunes: la semana empieza ese día.
+const VISITAS: Visita[] = [
+  { id: 'a', tipo: 'instaladora', entidadId: 'r2', nombre: 'PRUEBA Ranking Dos', municipio: 'Albacete', fecha: '2026-12-08T09:30' },
+  { id: 'b', tipo: 'instaladora', entidadId: 'r2', nombre: 'PRUEBA Ranking Dos', municipio: 'Albacete', fecha: '2026-11-20T12:00' },
+  { id: 'c', tipo: 'obra', entidadId: 'v1', nombre: 'PRUEBA Obra v1', fecha: '2026-12-08T11:00' },
+  { id: 'd', tipo: 'constructora', entidadId: 'borrada', nombre: 'PRUEBA Constructora Borrada', fecha: '2026-12-03T10:00' },
+];
+vi.mock('../ruta/visitas', () => ({ leerVisitas: async () => VISITAS }));
 vi.mock('../estadisticas/MapaCalor', () => ({ default: ({ puntos }: { puntos: unknown[] }) => <div data-testid="mapa-calor">{puntos.length} puntos</div> }));
 
 import EstadisticasPage from '../pages/EstadisticasPage';
@@ -76,6 +85,29 @@ describe('estadísticas: cálculos', () => {
   });
 });
 
+describe('estadísticas: visitas', () => {
+  it('periodos: la semana empieza el lunes, el mes el día 1', () => {
+    const domingo = new Date('2026-12-13T20:00:00');
+    expect(inicioPeriodo('semana', domingo)).toBe('2026-12-07');
+    expect(inicioPeriodo('mes', domingo)).toBe('2026-12-01');
+    expect(inicioPeriodo('todo', domingo)).toBeNull();
+  });
+
+  it('resumen: por tipo, por empresa (más visitadas primero) y por día', () => {
+    const todo = resumenVisitas(VISITAS, 'todo', AHORA);
+    expect(todo.total).toBe(4);
+    expect(todo.porTipo).toEqual({ obra: 1, constructora: 1, instaladora: 2 });
+    expect(todo.visitadas[0]).toMatchObject({ entidadId: 'r2', veces: 2, ultima: '2026-12-08T09:30' });
+    expect(todo.dias.map((d) => [d.dia, d.visitas.map((v) => v.id)])).toEqual([
+      ['2026-12-08', ['a', 'c']],
+      ['2026-12-03', ['d']],
+      ['2026-11-20', ['b']],
+    ]);
+    expect(resumenVisitas(VISITAS, 'mes', AHORA).total).toBe(3);
+    expect(resumenVisitas(VISITAS, 'todo', AHORA, 'obra').visitadas.map((v) => v.entidadId)).toEqual(['v1']);
+  });
+});
+
 describe('estadísticas: pantalla', () => {
   const pantalla = async () => {
     render(
@@ -97,6 +129,21 @@ describe('estadísticas: pantalla', () => {
     fireEvent.click(within(zona).getByRole('button', { name: 'Albacete: 1 obra' }));
     expect(within(zona).getByRole('list', { name: 'Obras por municipio en Albacete' })).toBeInTheDocument();
     expect(within(zona).getByRole('link', { name: /PRUEBA Obra a1/ })).toHaveAttribute('href', '/obras/a1');
+  });
+
+  it('visitas: cifras del mes, lista por empresa con enlace y por día', async () => {
+    await pantalla();
+    const bloque = screen.getByRole('region', { name: 'Visitas' });
+    expect(bloque.querySelector('.cifras-visitas')).toHaveTextContent('3visitas3distintas2días de ruta');
+    const lista = within(bloque).getByRole('list', { name: 'Visitadas' });
+    expect(within(lista).getByRole('link', { name: /PRUEBA Ranking Dos/ })).toHaveAttribute('href', '/instaladoras/r2');
+    expect(lista).toHaveTextContent('PRUEBA Constructora Borrada (eliminada)');
+    fireEvent.click(within(bloque).getByRole('button', { name: 'Todo' }));
+    expect(lista.textContent).toMatch(/PRUEBA Ranking Dos.*VIP.*Albacete · 2 visitas/);
+    fireEvent.click(within(bloque).getByRole('button', { name: 'Por día' }));
+    expect(within(bloque).getByRole('region', { name: 'Visitas del 2026-12-08' })).toHaveTextContent('2 visitas');
+    fireEvent.click(within(bloque).getByRole('button', { name: 'Constructoras' }));
+    expect(within(bloque).queryByRole('region', { name: 'Visitas del 2026-12-08' })).not.toBeInTheDocument();
   });
 
   it('mejores clasificadas sin atender, cambiando el plazo', async () => {

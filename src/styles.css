@@ -764,3 +764,14 @@ summary.barra-fila::-webkit-details-marker { display: none; }
 .ranking-datos small { color: var(--gris); }
 /* Cabecera con cuatro botones: en móviles estrechos, más juntos. */
 @media (max-width: 400px) { .cabecera-acciones { gap: 2px; } .cabecera .boton-campana { min-width: 40px; } }
+
+/* Estadísticas: visitas */
+.cifras-visitas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cifras-visitas > div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border: 1px solid #e3e3e3; border-radius: 10px; background: #fff; }
+.cifras-visitas strong { font-size: 24px; color: var(--azul); }
+.cifras-visitas small { color: var(--gris); text-align: center; }
+.lista-visitas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-visitas > li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid #e3e3e3; border-radius: 8px; background: #fff; }
+.lista-visitas small { color: var(--gris); }
+.dias-visitas { display: flex; flex-direction: column; gap: 10px; }
+.dias-visitas h3 { text-transform: capitalize; }
