@@ -13,6 +13,7 @@ import { Recordatorios } from '../comercial/componentes/Recordatorios';
 import { BotonRuta } from '../ruta/BotonRuta';
 import { enlaceBuscarEmpresa, enlaceComoLlegar, enlaceTelefono, enlaceWeb } from '../mapa/busqueda';
 import type { Ubicacion } from '../comercial/tipos';
+import type { NombreProvincia } from '../espacio/zonas';
 import { Icono } from '../components/Icono';
 
 type Tipo = 'constructora' | 'instaladora';
@@ -24,7 +25,7 @@ interface Vista {
   direccion?: string;
   cp?: string;
   municipio?: string;
-  provincia?: 'Valencia' | 'Castellón' | 'Albacete';
+  provincia?: NombreProvincia;
   vip?: boolean;
   ubicacion?: Ubicacion;
   comprobada: boolean;

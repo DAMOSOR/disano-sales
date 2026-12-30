@@ -6,6 +6,7 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { ModuloPendiente } from './pages/ModuloPendiente';
 import { ConfigPendiente } from './pages/ConfigPendiente';
+import { EspacioProvider } from './espacio/EspacioContext';
 import { EmpresasProvider } from './empresas/EmpresasContext';
 import { ComercialProvider } from './comercial/ComercialContext';
 
@@ -67,11 +68,13 @@ function Contenido() {
   if (!usuario) return <LoginPage />;
   // Instaladoras: se cargan una vez por sesión. Datos comerciales: en tiempo real.
   return (
-    <EmpresasProvider>
-      <ComercialProvider>
-        <Rutas />
-      </ComercialProvider>
-    </EmpresasProvider>
+    <EspacioProvider key={usuario.uid} uid={usuario.uid}>
+      <EmpresasProvider>
+        <ComercialProvider>
+          <Rutas />
+        </ComercialProvider>
+      </EmpresasProvider>
+    </EspacioProvider>
   );
 }
 

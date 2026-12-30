@@ -5,13 +5,14 @@ import { empresasCercanas, formatearDistancia } from '../empresas/distancia';
 import { tieneUbicacion } from '../empresas/tipos';
 import { buscarEmpresas } from '../mapa/busqueda';
 import { provinciaDe, type Provincia } from '../mapa/provincia';
+import { provinciasActivas } from '../espacio/espacio';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import type { PosicionUsuario } from '../mapa/MapaLeaflet';
 import { Icono } from '../components/Icono';
 
 type Filtro = 'todas' | 'en-mapa' | 'sin-ubicacion';
-const PROVINCIAS_FILTRO: readonly Provincia[] = ['todas', 'Valencia', 'Castellón', 'Albacete'];
-const provinciaInicial = (p: string | null): Provincia => (PROVINCIAS_FILTRO.includes(p as Provincia) ? (p as Provincia) : 'todas');
+const provinciasFiltro = (): readonly Provincia[] => ['todas', ...provinciasActivas()];
+const provinciaInicial = (p: string | null): Provincia => (provinciasFiltro().includes(p as Provincia) ? (p as Provincia) : 'todas');
 const POR_PAGINA = 100;
 const MAX_CERCANAS = 50;
 
@@ -168,7 +169,7 @@ export default function EmpresasPage() {
                 ))}
               </div>
               <div className="filtros" role="group" aria-label="Provincia">
-                {PROVINCIAS_FILTRO.map((valor) => (
+                {provinciasFiltro().map((valor) => (
                   <button
                     key={valor}
                     type="button"

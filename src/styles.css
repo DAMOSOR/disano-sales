@@ -775,3 +775,9 @@ summary.barra-fila::-webkit-details-marker { display: none; }
 .lista-visitas small { color: var(--gris); }
 .dias-visitas { display: flex; flex-direction: column; gap: 10px; }
 .dias-visitas h3 { text-transform: capitalize; }
+
+/* Espacios de usuario: selector del administrador y aviso de cuenta sin alta */
+.barra-espacio { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 14px; background: #f3f5f8; border-bottom: 1px solid #ddd; }
+.barra-espacio select { flex: 1; min-width: 0; min-height: 44px; font: inherit; font-weight: 600; border: 1px solid #bbb; border-radius: 6px; background: #fff; }
+.barra-espacio-otro { background: #ffe08a; border-color: #d9a400; font-weight: 600; }
+.aviso-cuenta { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }

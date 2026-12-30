@@ -1,20 +1,36 @@
 rules_version = '2';
 
 // Reglas de seguridad de Firestore para DISANO SALES.
-// Solo el usuario autorizado puede leer y escribir. Todo lo demás se deniega.
-// El UID identifica a la cuenta administradora (damosor). No es una contraseña
-// ni una clave: sin iniciar sesión con esa cuenta no sirve de nada.
+//  - Administrador (damosor): lee y escribe todo, también los espacios de los compañeros.
+//  - Compañero: solo su propio espacio, usuarios/{su uid}/…, y solo si el administrador le ha
+//    dado de alta (ficha usuarios/{uid} con activo == true). No puede cambiar su ficha.
+//  - Todo lo demás se deniega, aunque alguien consiga crear una cuenta.
+// El UID identifica a una cuenta. No es una contraseña ni una clave.
 // Publicar: firebase deploy --only firestore:rules --project disano-sales
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function esUsuarioAutorizado() {
+    function esAdministrador() {
       return request.auth != null
         && request.auth.uid in ['0vPH4RIo84XJB7WdyRCeKIRcWIF2'];
     }
 
+    function esCompaneroActivo(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && get(/databases/$(database)/documents/usuarios/$(uid)).data.activo == true;
+    }
+
     match /{documento=**} {
-      allow read, write: if esUsuarioAutorizado();
+      allow read, write: if esAdministrador();
+    }
+
+    match /usuarios/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid && resource.data.activo == true;
+    }
+
+    match /usuarios/{uid}/{coleccion}/{documento=**} {
+      allow read, write: if esCompaneroActivo(uid);
     }
   }
 }

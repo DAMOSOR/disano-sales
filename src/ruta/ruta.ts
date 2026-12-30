@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { distanciaKm } from '../empresas/distancia';
+import { claveLocal } from '../espacio/espacio';
 
 /** Una parada de la ruta del día: obra, constructora o instaladora con coordenadas. */
 export interface Parada {
@@ -27,7 +28,7 @@ export const claveParada = (p: Pick<Parada, 'tipo' | 'id'>) => `${p.tipo}:${p.id
 // La ruta se guarda solo en este móvil (es la planificación del día, no un dato comercial).
 export function leerRuta(): Parada[] {
   try {
-    const x = JSON.parse(localStorage.getItem(CLAVE) ?? '[]');
+    const x = JSON.parse(localStorage.getItem(claveLocal(CLAVE)) ?? '[]');
     return Array.isArray(x) ? x : [];
   } catch {
     return [];
@@ -36,16 +37,21 @@ export function leerRuta(): Parada[] {
 
 export function guardarRuta(paradas: Parada[]) {
   try {
-    localStorage.setItem(CLAVE, JSON.stringify(paradas));
+    localStorage.setItem(claveLocal(CLAVE), JSON.stringify(paradas));
   } catch {
     /* sin almacenamiento: la ruta dura mientras la app esté abierta */
   }
-  memoria = paradas;
+  memoria = { clave: claveLocal(CLAVE), paradas };
   window.dispatchEvent(new Event(EVENTO));
 }
 
-let memoria: Parada[] | null = null;
-const actual = () => memoria ?? (memoria = leerRuta());
+// Va con su clave: si en el mismo móvil entra otro usuario, no ve la ruta del anterior.
+let memoria: { clave: string; paradas: Parada[] } | null = null;
+const actual = () => {
+  const clave = claveLocal(CLAVE);
+  if (memoria?.clave !== clave) memoria = { clave, paradas: leerRuta() };
+  return memoria.paradas;
+};
 
 /** Estado de la ruta compartido entre pantallas (mapa, fichas y la propia ruta). */
 export function useRuta() {

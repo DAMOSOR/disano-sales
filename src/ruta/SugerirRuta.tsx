@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useComercial } from '../comercial/ComercialContext';
 import { fechasUltimaNota } from '../comercial/repositorio';
 import { distanciaKm, formatearDistancia } from '../empresas/distancia';
+import { claveLocal } from '../espacio/espacio';
 import { obtenerPosicion } from '../mapa/geolocalizacion';
 import { useEmpresasDeObra } from './empresasDeObra';
 import { claveParada, kmTotales, useRuta, type Parada } from './ruta';
@@ -67,14 +68,14 @@ interface Recordada {
 }
 function leerRecordada(): Partial<Recordada> {
   try {
-    return JSON.parse(sessionStorage.getItem(CLAVE_SUGERENCIA) ?? '{}') as Partial<Recordada>;
+    return JSON.parse(sessionStorage.getItem(claveLocal(CLAVE_SUGERENCIA)) ?? '{}') as Partial<Recordada>;
   } catch {
     return {};
   }
 }
 function guardarRecordada(r: Recordada) {
   try {
-    sessionStorage.setItem(CLAVE_SUGERENCIA, JSON.stringify(r));
+    sessionStorage.setItem(claveLocal(CLAVE_SUGERENCIA), JSON.stringify(r));
   } catch {
     /* sin almacenamiento: simplemente no se recuerda */
   }

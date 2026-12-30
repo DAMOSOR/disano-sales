@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { COLECCIONES } from '../firebase/colecciones';
+import { rutaColeccion } from '../espacio/espacio';
 import { limpiar } from './validacion';
 import type { Constructora, Contacto, Nota, Obra, Oportunidad, Recordatorio, Relacion, TipoEntidad } from './tipos';
 
@@ -63,7 +64,7 @@ export function datosParaActualizar(coleccion: ColeccionComercial, datos: Record
 }
 
 export async function crear(coleccion: ColeccionComercial, datos: Record<string, unknown>, autor?: string): Promise<string> {
-  const ref = await addDoc(collection(base(), coleccion), {
+  const ref = await addDoc(collection(base(), rutaColeccion(coleccion)), {
     ...datosParaCrear(coleccion, datos),
     creadoEn: serverTimestamp(),
     actualizadoEn: serverTimestamp(),
@@ -73,7 +74,7 @@ export async function crear(coleccion: ColeccionComercial, datos: Record<string,
 }
 
 export async function actualizar(coleccion: ColeccionComercial, id: string, datos: Record<string, unknown>, autor?: string): Promise<void> {
-  await updateDoc(doc(base(), coleccion, id), {
+  await updateDoc(doc(base(), rutaColeccion(coleccion), id), {
     ...datosParaActualizar(coleccion, datos),
     actualizadoEn: serverTimestamp(),
     ...(autor ? { actualizadoPor: autor } : {}),
@@ -101,7 +102,7 @@ export const guardarRecordatorio = (id: string | null, r: Partial<Omit<Recordato
   id ? actualizar('recordatorios', id, r as never, autor).then(() => id) : crear('recordatorios', r as never, autor);
 export async function eliminarRecordatorio(id: string): Promise<void> {
   const lote = writeBatch(base());
-  lote.delete(doc(base(), 'recordatorios', id));
+  lote.delete(doc(base(), rutaColeccion('recordatorios'), id));
   await lote.commit();
 }
 
@@ -112,7 +113,7 @@ export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?:
   for (let i = 0; i < lista.length; i += 400) {
     const lote = writeBatch(b);
     for (const c of lista.slice(i, i + 400)) {
-      const ref = doc(collection(b, 'contactos'));
+      const ref = doc(collection(b, rutaColeccion('contactos')));
       ids.push(ref.id);
       lote.set(ref, {
         ...datosParaCrear('contactos', c as never),
@@ -130,15 +131,15 @@ export async function crearContactos(lista: Array<Omit<Contacto, 'id'>>, autor?:
 export async function asignarJefeObra(contactoId: string, anadir: string[], quitar: string[]): Promise<void> {
   if (!anadir.length && !quitar.length) return;
   const lote = writeBatch(base());
-  for (const o of anadir) lote.update(doc(base(), 'obras', o), { jefeObraIds: arrayUnion(contactoId), actualizadoEn: serverTimestamp() });
-  for (const o of quitar) lote.update(doc(base(), 'obras', o), { jefeObraIds: arrayRemove(contactoId), actualizadoEn: serverTimestamp() });
+  for (const o of anadir) lote.update(doc(base(), rutaColeccion('obras'), o), { jefeObraIds: arrayUnion(contactoId), actualizadoEn: serverTimestamp() });
+  for (const o of quitar) lote.update(doc(base(), rutaColeccion('obras'), o), { jefeObraIds: arrayRemove(contactoId), actualizadoEn: serverTimestamp() });
   await lote.commit();
 }
 
 /** Escucha una colección completa (son colecciones pequeñas). Devuelve la función para dejar de escuchar. */
 export function escuchar<T>(coleccion: ColeccionComercial, alCambiar: (items: T[]) => void, alFallar: (e: Error) => void): () => void {
   return onSnapshot(
-    collection(base(), coleccion),
+    collection(base(), rutaColeccion(coleccion)),
     (snap) => alCambiar(snap.docs.map((d) => ({ id: d.id, ...(d.data() as DocumentData) }) as T)),
     alFallar,
   );
@@ -149,11 +150,11 @@ export function escuchar<T>(coleccion: ColeccionComercial, alCambiar: (items: T[
 export async function agregarNota(entidadTipo: TipoEntidad, entidadId: string, texto: string, autor?: string): Promise<void> {
   const t = texto.trim();
   if (!t) throw new Error('La nota está vacía');
-  await addDoc(collection(base(), COLECCIONES.notas), { entidadTipo, entidadId, texto: t, creadaEn: serverTimestamp(), ...(autor ? { autor } : {}) });
+  await addDoc(collection(base(), rutaColeccion(COLECCIONES.notas)), { entidadTipo, entidadId, texto: t, creadaEn: serverTimestamp(), ...(autor ? { autor } : {}) });
 }
 
 export function escucharNotas(entidadTipo: TipoEntidad, entidadId: string, alCambiar: (n: Nota[]) => void, alFallar: (e: Error) => void) {
-  const q = query(collection(base(), COLECCIONES.notas), where('entidadTipo', '==', entidadTipo), where('entidadId', '==', entidadId));
+  const q = query(collection(base(), rutaColeccion(COLECCIONES.notas)), where('entidadTipo', '==', entidadTipo), where('entidadId', '==', entidadId));
   return onSnapshot(
     q,
     (snap) =>
@@ -210,30 +211,30 @@ export async function eliminarEmpresa(tipo: 'constructora' | 'instaladora', id: 
   const ops: Array<(lote: ReturnType<typeof writeBatch>) => void> = [];
   const campoObra = tipo === 'constructora' ? 'constructoraIds' : 'instaladoraIds';
   const campoOport = tipo === 'constructora' ? 'constructoraId' : 'instaladoraId';
-  for (const c of plan.contactoIds) ops.push((l) => l.delete(doc(b, 'contactos', c)));
-  for (const r of plan.relacionIds) ops.push((l) => l.delete(doc(b, 'relaciones', r)));
-  for (const o of plan.obrasEliminar) ops.push((l) => l.delete(doc(b, 'obras', o)));
+  for (const c of plan.contactoIds) ops.push((l) => l.delete(doc(b, rutaColeccion('contactos'), c)));
+  for (const r of plan.relacionIds) ops.push((l) => l.delete(doc(b, rutaColeccion('relaciones'), r)));
+  for (const o of plan.obrasEliminar) ops.push((l) => l.delete(doc(b, rutaColeccion('obras'), o)));
   for (const o of plan.obrasDesvincular)
     ops.push((l) =>
-      l.update(doc(b, 'obras', o), {
+      l.update(doc(b, rutaColeccion('obras'), o), {
         [campoObra]: arrayRemove(id),
         ...(plan.contactoIds.length ? { jefeObraIds: arrayRemove(...plan.contactoIds) } : {}),
         actualizadoEn: serverTimestamp(),
       }),
     );
-  for (const p of plan.oportunidadIds) ops.push((l) => l.update(doc(b, 'oportunidades', p), { [campoOport]: deleteField(), actualizadoEn: serverTimestamp() }));
+  for (const p of plan.oportunidadIds) ops.push((l) => l.update(doc(b, rutaColeccion('oportunidades'), p), { [campoOport]: deleteField(), actualizadoEn: serverTimestamp() }));
   // Notas de la empresa, de sus contactos y de las obras que se eliminan.
   const entidades = [id, ...plan.contactoIds, ...plan.obrasEliminar];
   for (let i = 0; i < entidades.length; i += 30) {
-    const notas = await getDocs(query(collection(b, COLECCIONES.notas), where('entidadId', 'in', entidades.slice(i, i + 30))));
+    const notas = await getDocs(query(collection(b, rutaColeccion(COLECCIONES.notas)), where('entidadId', 'in', entidades.slice(i, i + 30))));
     notas.forEach((n) => ops.push((l) => l.delete(n.ref)));
-    const recs = await getDocs(query(collection(b, COLECCIONES.recordatorios), where('entidadId', 'in', entidades.slice(i, i + 30))));
+    const recs = await getDocs(query(collection(b, rutaColeccion(COLECCIONES.recordatorios)), where('entidadId', 'in', entidades.slice(i, i + 30))));
     recs.forEach((r) => ops.push((l) => l.delete(r.ref)));
   }
   // La propia empresa.
-  if (tipo === 'constructora') ops.push((l) => l.delete(doc(b, 'constructoras', id)));
-  else if (importada) ops.push((l) => l.update(doc(b, 'empresas', id), { eliminada: true, eliminadaEn: serverTimestamp() }));
-  else ops.push((l) => l.delete(doc(b, 'empresas', id)));
+  if (tipo === 'constructora') ops.push((l) => l.delete(doc(b, rutaColeccion('constructoras'), id)));
+  else if (importada) ops.push((l) => l.update(doc(b, rutaColeccion('empresas'), id), { eliminada: true, eliminadaEn: serverTimestamp() }));
+  else ops.push((l) => l.delete(doc(b, rutaColeccion('empresas'), id)));
 
   for (let i = 0; i < ops.length; i += 400) {
     const lote = writeBatch(b);
@@ -245,13 +246,13 @@ export async function eliminarEmpresa(tipo: 'constructora' | 'instaladora', id: 
 /** Añade varios jefes de obra a una obra (solo toca jefeObraIds). */
 export async function anadirJefesObra(obraId: string, ids: string[]): Promise<void> {
   if (!ids.length) return;
-  await updateDoc(doc(base(), 'obras', obraId), { jefeObraIds: arrayUnion(...ids), actualizadoEn: serverTimestamp() });
+  await updateDoc(doc(base(), rutaColeccion('obras'), obraId), { jefeObraIds: arrayUnion(...ids), actualizadoEn: serverTimestamp() });
 }
 
 /** Quita jefes de obra de una obra (no borra a las personas). */
 export async function quitarJefesObra(obraId: string, ids: string[]): Promise<void> {
   if (!ids.length) return;
-  await updateDoc(doc(base(), 'obras', obraId), { jefeObraIds: arrayRemove(...ids), actualizadoEn: serverTimestamp() });
+  await updateDoc(doc(base(), rutaColeccion('obras'), obraId), { jefeObraIds: arrayRemove(...ids), actualizadoEn: serverTimestamp() });
 }
 
 /**
@@ -261,15 +262,15 @@ export async function quitarJefesObra(obraId: string, ids: string[]): Promise<vo
 export async function eliminarObra(id: string): Promise<void> {
   const b = base();
   const lote = writeBatch(b);
-  const notas = await getDocs(query(collection(b, COLECCIONES.notas), where('entidadId', '==', id)));
+  const notas = await getDocs(query(collection(b, rutaColeccion(COLECCIONES.notas)), where('entidadId', '==', id)));
   notas.forEach((n) => lote.delete(n.ref));
-  const recs = await getDocs(query(collection(b, COLECCIONES.recordatorios), where('entidadId', '==', id)));
+  const recs = await getDocs(query(collection(b, rutaColeccion(COLECCIONES.recordatorios)), where('entidadId', '==', id)));
   recs.forEach((r) => lote.delete(r.ref));
   for (const col of ['relaciones', 'oportunidades'] as const) {
-    const refs = await getDocs(query(collection(b, col), where('obraId', '==', id)));
+    const refs = await getDocs(query(collection(b, rutaColeccion(col)), where('obraId', '==', id)));
     refs.forEach((r) => lote.update(r.ref, { obraId: deleteField(), actualizadoEn: serverTimestamp() }));
   }
-  lote.delete(doc(b, 'obras', id));
+  lote.delete(doc(b, rutaColeccion('obras'), id));
   await lote.commit();
 }
 
@@ -277,8 +278,8 @@ export async function eliminarObra(id: string): Promise<void> {
 export async function eliminarContacto(id: string, obraIds: string[]): Promise<void> {
   const b = base();
   const lote = writeBatch(b);
-  for (const o of obraIds) lote.update(doc(b, 'obras', o), { jefeObraIds: arrayRemove(id), actualizadoEn: serverTimestamp() });
-  lote.delete(doc(b, 'contactos', id));
+  for (const o of obraIds) lote.update(doc(b, rutaColeccion('obras'), o), { jefeObraIds: arrayRemove(id), actualizadoEn: serverTimestamp() });
+  lote.delete(doc(b, rutaColeccion('contactos'), id));
   await lote.commit();
 }
 
@@ -287,7 +288,7 @@ export async function eliminarContacto(id: string, obraIds: string[]): Promise<v
  * Solo lee: se usa para sugerir a quién llevas tiempo sin atender.
  */
 export async function fechasUltimaNota(): Promise<Map<string, number>> {
-  const snap = await getDocs(collection(base(), COLECCIONES.notas));
+  const snap = await getDocs(collection(base(), rutaColeccion(COLECCIONES.notas)));
   const fechas = new Map<string, number>();
   snap.forEach((d) => {
     const x = d.data();

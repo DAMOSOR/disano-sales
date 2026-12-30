@@ -1,18 +1,20 @@
+import { provinciasActivas } from '../espacio/espacio';
+import { DATOS_PROVINCIA, type NombreProvincia } from '../espacio/zonas';
+
 /** Dirección escrita en una sola línea: «C/ Colón 12, 46004 València». */
 
 export interface DireccionPartes {
   direccion?: string;
   cp?: string;
   municipio?: string;
-  provincia?: 'Valencia' | 'Castellón' | 'Albacete';
+  provincia?: NombreProvincia;
 }
 
+/** Provincia del C.P., solo si es de la zona del usuario. */
 export function provinciaDeCp(cp: string | undefined): DireccionPartes['provincia'] {
   if (!cp) return undefined;
-  if (/^46\d{3}$/.test(cp)) return 'Valencia';
-  if (/^12\d{3}$/.test(cp)) return 'Castellón';
-  if (/^02\d{3}$/.test(cp)) return 'Albacete';
-  return undefined;
+  if (!/^\d{5}$/.test(cp)) return undefined;
+  return provinciasActivas().find((p) => DATOS_PROVINCIA[p].cp === cp.slice(0, 2));
 }
 
 /** ¿Son distintas dos ubicaciones (o una existe y la otra no)? */
@@ -34,7 +36,7 @@ export function separarDireccion(linea: string): DireccionPartes {
     m[3]
       .replace(/[,\s]+(españa|spain)\.?$/i, '')
       .replace(/^\(|\)$/g, '')
-      .replace(/^(.+?)[,\s]+\(?(valencia|val[eè]ncia|castell[oó]n|castell[oó]|albacete)\)?$/i, '$1')
+      .replace(/^(.+?)[,\s]+\(?(valencia|val[eè]ncia|castell[oó]n|castell[oó]|albacete|alicante|alacant|(?:regi[oó]n de )?murcia)\)?$/i, '$1')
       .replace(/[,\s]+$/, '')
       .trim() || undefined;
   return { direccion, cp, municipio, provincia: provinciaDeCp(cp) };

@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { COLECCIONES } from '../firebase/colecciones';
+import { rutaColeccion } from '../espacio/espacio';
 import { formatoLocal } from '../comercial/recordatorios';
 import type { Parada } from './ruta';
 
@@ -29,7 +30,7 @@ function base() {
  * y se envía al recuperarla; la promesa solo falla si el servidor la rechaza.
  */
 export function registrarVisita(p: Parada, ahora: Date): { id: string; guardada: Promise<void> } {
-  const ref = doc(collection(base(), COLECCIONES.visitas));
+  const ref = doc(collection(base(), rutaColeccion(COLECCIONES.visitas)));
   const guardada = setDoc(ref, {
     tipo: p.tipo,
     entidadId: p.id,
@@ -43,12 +44,12 @@ export function registrarVisita(p: Parada, ahora: Date): { id: string; guardada:
 
 /** Quita una visita recién marcada (al pulsar «Pendiente» en la ruta). */
 export async function anularVisita(id: string): Promise<void> {
-  await deleteDoc(doc(base(), COLECCIONES.visitas, id));
+  await deleteDoc(doc(base(), rutaColeccion(COLECCIONES.visitas), id));
 }
 
 /** Todas las visitas (solo lectura), de la más reciente a la más antigua. */
 export async function leerVisitas(): Promise<Visita[]> {
-  const snap = await getDocs(collection(base(), COLECCIONES.visitas));
+  const snap = await getDocs(collection(base(), rutaColeccion(COLECCIONES.visitas)));
   const lista: Visita[] = [];
   snap.forEach((d) => {
     const x = d.data();

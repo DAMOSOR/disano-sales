@@ -3,10 +3,13 @@ import { separarDireccion, unirDireccion } from '../direccion';
 import { verificarDireccion } from '../verificarDireccion';
 import type { Ubicacion } from '../tipos';
 import { Icono } from '../../components/Icono';
-import { CENTRO_ALBACETE } from '../../mapa/ambito';
+import { centroProvincia, listaCodigosPostales, provinciasActivas } from '../../espacio/espacio';
+import type { NombreProvincia } from '../../espacio/zonas';
 
 // El mapa (Leaflet) solo se descarga si se abre el selector.
 const MapaSelector = lazy(() => import('./MapaSelector'));
+/** El mapa se abre en la capital de la provincia; Valencia y Castellón, en la vista general de siempre. */
+const centroDe = (p: '' | NombreProvincia) => (p && p !== 'Valencia' && p !== 'Castellón' ? centroProvincia(p) : undefined);
 const marcadaEnMapa = (u?: Ubicacion) => Boolean(u?.origen.startsWith('Marcada'));
 
 export interface DatosEmpresa {
@@ -14,7 +17,7 @@ export interface DatosEmpresa {
   direccion?: string;
   cp?: string;
   municipio?: string;
-  provincia?: 'Valencia' | 'Castellón' | 'Albacete';
+  provincia?: NombreProvincia;
   ubicacion?: Ubicacion;
   comprobada: boolean;
 }
@@ -36,7 +39,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
   const [ubicacion, setUbicacion] = useState<Ubicacion | undefined>(inicial?.ubicacion);
   const [comprobada, setComprobada] = useState(inicial?.comprobada ?? false);
   const [eligiendoPunto, setEligiendoPunto] = useState(false);
-  const [provinciaSel, setProvinciaSel] = useState<'' | 'Valencia' | 'Castellón' | 'Albacete'>(inicial?.provincia ?? '');
+  const [provinciaSel, setProvinciaSel] = useState<'' | NombreProvincia>(inicial?.provincia ?? '');
   const esObra = tipo === 'obra';
   const genero = esObra ? 'la obra' : `la ${tipo}`;
   const [aviso, setAviso] = useState('');
@@ -75,7 +78,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
     }
     const p = separarDireccion(linea);
     if (p.cp && !p.provincia) {
-      setError('El código postal no es de Valencia (46…), Castellón (12…) ni Albacete (02…).');
+      setError(`El código postal no es de ${listaCodigosPostales()}.`);
       return;
     }
     if (p.provincia && provinciaSel && p.provincia !== provinciaSel) {
@@ -130,9 +133,9 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
         </label>
         <select id="empresa-provincia" value={provinciaSel} onChange={(e) => setProvinciaSel(e.target.value as typeof provinciaSel)}>
           <option value="">{esObra ? 'Elige…' : 'Según el código postal'}</option>
-          <option value="Valencia">Valencia</option>
-          <option value="Castellón">Castellón</option>
-          <option value="Albacete">Albacete</option>
+          {provinciasActivas().map((p) => (
+            <option key={p} value={p}>{p}</option>
+          ))}
         </select>
       </div>
       <div className="bloque-ubicacion">
@@ -164,7 +167,7 @@ export function FormEmpresa({ tipo, inicial, onGuardar, onCancelar }: Props) {
           <Suspense fallback={<p className="nota">Cargando mapa…</p>}>
             <MapaSelector
               inicial={ubicacion}
-              centro={(separarDireccion(linea).provincia ?? provinciaSel) === 'Albacete' ? CENTRO_ALBACETE : undefined}
+              centro={centroDe(separarDireccion(linea).provincia ?? provinciaSel)}
               onCancelar={() => setEligiendoPunto(false)}
               onElegir={(u) => {
                 setUbicacion(u);

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useComercial } from '../comercial/ComercialContext';
-import { PROVINCIAS } from '../comercial/tipos';
+import { provinciasActivas } from '../espacio/espacio';
+import type { Provincia } from '../mapa/provincia';
 import { buscarEmpresas } from '../mapa/busqueda';
 
-type FiltroProvincia = 'todas' | (typeof PROVINCIAS)[number];
+type FiltroProvincia = Provincia;
 
 export default function ConstructorasPage() {
   const { constructoras, relaciones, obras, cargando, error } = useComercial();
@@ -43,7 +44,7 @@ export default function ConstructorasPage() {
             onChange={(e) => setConsulta(e.target.value)}
           />
           <div className="filtros espacio-arriba" role="group" aria-label="Provincia">
-            {(['todas', ...PROVINCIAS] as const).map((p) => (
+            {(['todas', ...provinciasActivas()] as const).map((p) => (
               <button key={p} type="button" className={`filtro ${provincia === p ? 'filtro-activo' : ''}`} aria-pressed={provincia === p} onClick={() => setProvincia(p)}>
                 {p === 'todas' ? 'Todas' : p}
               </button>

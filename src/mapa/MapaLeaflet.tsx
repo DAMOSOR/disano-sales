@@ -5,9 +5,9 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import {
-  CENTRO_VALENCIA,
-  LIMITES_AMBITO,
-  LIMITES_NAVEGACION,
+  centroInicial,
+  limitesAmbito,
+  limitesNavegacion,
   ZOOM_INICIAL,
   ZOOM_MINIMO,
 } from './ambito';
@@ -71,10 +71,10 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
   useEffect(() => {
     if (!contenedor.current) return;
     const m = L.map(contenedor.current, {
-      center: CENTRO_VALENCIA,
+      center: centroInicial(),
       zoom: ZOOM_INICIAL,
       minZoom: ZOOM_MINIMO,
-      maxBounds: LIMITES_NAVEGACION,
+      maxBounds: limitesNavegacion(),
       maxBoundsViscosity: 0.8,
       zoomControl: true,
     });
@@ -155,7 +155,7 @@ export default function MapaLeaflet({ empresas, seleccionadaId, posicionUsuario,
   }, [posicionUsuario]);
 
   useImperativeHandle(controlRef, () => ({
-    verAmbitoCompleto: () => mapa.current?.fitBounds(LIMITES_AMBITO, { padding: [16, 16] }),
+    verAmbitoCompleto: () => mapa.current?.fitBounds(limitesAmbito(), { padding: [16, 16] }),
     encuadrar: (puntos) => {
       if (puntos.length === 0) return;
       mapa.current?.fitBounds(L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24], maxZoom: 14 });

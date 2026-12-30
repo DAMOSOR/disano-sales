@@ -1,3 +1,5 @@
+import type { NombreProvincia } from '../espacio/zonas';
+
 /**
  * Modelo de datos comercial (Fase 4). Colecciones de Firestore:
  *  - constructoras   · empresas constructoras (alta manual o importación de un listado facilitado)
@@ -8,8 +10,8 @@
  * La colección "empresas" (instaladoras) no se modifica.
  */
 
-export const PROVINCIAS = ['Valencia', 'Castellón', 'Albacete'] as const;
-export type Provincia = (typeof PROVINCIAS)[number];
+/** Cada usuario trabaja solo con las de su zona: ver provinciasActivas(). */
+export type Provincia = NombreProvincia;
 
 export const ESTADOS_VERIFICACION = ['PENDIENTE DE VERIFICAR', 'VERIFICADA'] as const;
 export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];

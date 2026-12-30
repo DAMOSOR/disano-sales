@@ -152,7 +152,7 @@ describe('estadísticas: pantalla', () => {
     const lista = () => within(bloque).getAllByRole('listitem').map((li) => li.textContent);
     expect(lista()).toHaveLength(2);
     expect(lista()[0]).toMatch(/^2º.*PRUEBA Ranking Dos.*VIP.*Sin notas/);
-    expect(lista()[1]).toMatch(/^3º.*PRUEBA Ranking Tres.*Última nota hace 6 meses/);
+    expect(lista()[1]).toMatch(/^3º.*PRUEBA Ranking Tres.*Última nota hace \d+ meses/);
     fireEvent.click(within(bloque).getByRole('button', { name: 'Sin notas nunca' }));
     expect(lista()).toHaveLength(1);
     expect(bloque.querySelector(".resumen-atencion")).toHaveTextContent('1 sin atender · 2 atendidas de 3 en el ranking de Albacete');

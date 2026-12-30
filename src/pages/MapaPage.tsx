@@ -9,6 +9,7 @@ import { useComercialOpcional } from '../comercial/ComercialContext';
 import { distanciaKm } from '../empresas/distancia';
 import { tieneUbicacion } from '../empresas/tipos';
 import type { EmpresaMapa } from '../mapa/tipos';
+import { provinciasActivas } from '../espacio/espacio';
 import { provinciaDe, type Provincia } from '../mapa/provincia';
 import { useRuta } from '../ruta/ruta';
 import { Icono } from '../components/Icono';
@@ -280,16 +281,9 @@ export default function MapaPage() {
               </div>
               <h2>Provincia</h2>
               <div className="filtros" role="group" aria-label="Provincia">
-                {(
-                  [
-                    ['todas', 'Todas'],
-                    ['Valencia', 'Valencia'],
-                    ['Castellón', 'Castellón'],
-                    ['Albacete', 'Albacete'],
-                  ] as const
-                ).map(([valor, texto]) => (
+                {(['todas', ...provinciasActivas()] as const).map((valor) => (
                   <button key={valor} type="button" className={`filtro ${provincia === valor ? 'filtro-activo' : ''}`} aria-pressed={provincia === valor} onClick={() => elegirProvincia(valor)}>
-                    {texto}
+                    {valor === 'todas' ? 'Todas' : valor}
                   </button>
                 ))}
               </div>

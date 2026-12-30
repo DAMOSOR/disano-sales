@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { collection, doc, getDocFromServer, getDocs, getDocsFromCache, getDocsFromServer } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { COLECCIONES } from '../firebase/colecciones';
+import { claveLocal, rutaColeccion } from '../espacio/espacio';
 import { documentoAEmpresa } from './convertir';
 import type { Empresa } from './tipos';
 import { hayCargaNueva, milisDe } from './cargaNueva';
@@ -35,14 +36,14 @@ function aLista(docs: Array<{ id: string; data: () => Record<string, unknown> }>
 
 function leerMarca(): number {
   try {
-    return Number(localStorage.getItem(CLAVE_SYNC)) || 0;
+    return Number(localStorage.getItem(claveLocal(CLAVE_SYNC))) || 0;
   } catch {
     return 0;
   }
 }
 function guardarMarca(t: number) {
   try {
-    localStorage.setItem(CLAVE_SYNC, String(t));
+    localStorage.setItem(claveLocal(CLAVE_SYNC), String(t));
   } catch {
     /* sin almacenamiento: se volverá a descargar la próxima vez */
   }
@@ -63,7 +64,7 @@ export function EmpresasProvider({ children }: { children: ReactNode }) {
     }
     setCargando(true);
     setError('');
-    const ref = collection(db, COLECCIONES.empresas);
+    const ref = collection(db, rutaColeccion(COLECCIONES.empresas));
     const marca = leerMarca();
     try {
       let snap = null;
@@ -71,7 +72,7 @@ export function EmpresasProvider({ children }: { children: ReactNode }) {
       if (!forzarServidor && marca && Date.now() - marca < REFRESCO_MS) {
         try {
           // Una sola lectura: ¿se han cargado empresas desde el ordenador después de la última descarga?
-          const meta = await getDocFromServer(doc(db, COLECCIONES.meta, 'empresas'));
+          const meta = await getDocFromServer(doc(db, rutaColeccion(COLECCIONES.meta), 'empresas'));
           if (hayCargaNueva(milisDe(meta.data()?.actualizadoEn), marca)) throw new Error('carga nueva');
         } catch (e) {
           // Sin conexión o sin marca: se sigue con la copia local. Con carga nueva: se descarga del servidor.
@@ -111,7 +112,7 @@ export function EmpresasProvider({ children }: { children: ReactNode }) {
   const recargarLocal = useCallback(async () => {
     if (!db) return;
     try {
-      setEmpresas(aLista((await getDocsFromCache(collection(db, COLECCIONES.empresas))).docs));
+      setEmpresas(aLista((await getDocsFromCache(collection(db, rutaColeccion(COLECCIONES.empresas)))).docs));
     } catch {
       await cargar(true);
     }

@@ -1,26 +1,15 @@
-/**
- * Ámbito geográfico de DISANO SALES: provincias de Valencia, Castellón y Albacete.
- * Límites aproximados (rectángulo que contiene ambas provincias).
- */
-export const LIMITES_AMBITO: [[number, number], [number, number]] = [
-  [38.0, -3.1], // suroeste (sur y oeste de la provincia de Albacete)
-  [40.79, 0.55], // noreste (norte de la provincia de Castellón)
-];
+import { espacioActivo } from '../espacio/espacio';
+import { ZONAS } from '../espacio/zonas';
 
+/** Ámbito geográfico del usuario activo: las provincias de su zona (ver espacio/zonas.ts). */
+export const limitesAmbito = () => ZONAS[espacioActivo().zona].ambito;
 /** Margen para poder desplazarse un poco fuera del ámbito sin perderse. */
-export const LIMITES_NAVEGACION: [[number, number], [number, number]] = [
-  [37.5, -3.8],
-  [41.5, 1.5],
-];
-
-/** Vista inicial: provincia de Valencia. */
-export const CENTRO_VALENCIA: [number, number] = [39.42, -0.65];
-/** Ciudad de Albacete: para marcar en el mapa empresas de esa provincia. */
-export const CENTRO_ALBACETE: [number, number] = [38.995, -1.856];
+export const limitesNavegacion = () => ZONAS[espacioActivo().zona].navegacion;
+export const centroInicial = () => ZONAS[espacioActivo().zona].centro;
 export const ZOOM_INICIAL = 8;
 export const ZOOM_MINIMO = 7;
 
 export function dentroDelAmbito(lat: number, lng: number): boolean {
-  const [[s, o], [n, e]] = LIMITES_AMBITO;
+  const [[s, o], [n, e]] = limitesAmbito();
   return lat >= s && lat <= n && lng >= o && lng <= e;
 }

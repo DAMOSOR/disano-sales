@@ -1,14 +1,13 @@
 import { provinciaDeCp } from '../comercial/direccion';
+import { provinciasActivas } from '../espacio/espacio';
+import { DATOS_PROVINCIA, type NombreProvincia } from '../espacio/zonas';
 
-export type Provincia = 'todas' | 'Valencia' | 'Castellón' | 'Albacete';
+export type Provincia = 'todas' | NombreProvincia;
 
 /** Provincia de una empresa: por el código postal y, si no hay, por el texto de la provincia. */
-export function provinciaDe(e: { cp?: string; provincia?: string }): Exclude<Provincia, 'todas'> | undefined {
+export function provinciaDe(e: { cp?: string; provincia?: string }): NombreProvincia | undefined {
   const porCp = provinciaDeCp(e.cp == null ? undefined : String(e.cp).trim());
   if (porCp) return porCp;
   const p = String(e.provincia ?? '').toLowerCase();
-  if (p.includes('castell')) return 'Castellón';
-  if (p.includes('valen')) return 'Valencia';
-  if (p.includes('albacete')) return 'Albacete';
-  return undefined;
+  return provinciasActivas().find((n) => DATOS_PROVINCIA[n].texto.some((t) => p.includes(t)));
 }

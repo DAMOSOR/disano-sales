@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import L from '../../mapa/leafletGlobal';
 import 'leaflet/dist/leaflet.css';
-import { CENTRO_VALENCIA, LIMITES_NAVEGACION, ZOOM_INICIAL, dentroDelAmbito } from '../../mapa/ambito';
+import { centroInicial, limitesNavegacion, ZOOM_INICIAL, dentroDelAmbito } from '../../mapa/ambito';
+import { listaProvincias } from '../../espacio/espacio';
 import { obtenerPosicion } from '../../mapa/geolocalizacion';
 import type { Ubicacion } from '../tipos';
 import { Icono } from '../../components/Icono';
 
 interface Props {
   inicial?: Ubicacion;
-  /** Dónde abrir el mapa si aún no hay punto (por defecto, la provincia de Valencia). */
+  /** Dónde abrir el mapa si aún no hay punto (por defecto, la zona del usuario). */
   centro?: [number, number];
   onElegir: (u: Ubicacion) => void;
   onCancelar: () => void;
@@ -32,7 +33,7 @@ export default function MapaSelector({ inicial, centro, onElegir, onCancelar }: 
   const poner = (lat: number, lng: number) => {
     const p = { lat: redondear(lat), lng: redondear(lng) };
     setPunto(p);
-    setAviso(dentroDelAmbito(p.lat, p.lng) ? '' : 'Ese punto está fuera de las provincias de Valencia, Castellón y Albacete.');
+    setAviso(dentroDelAmbito(p.lat, p.lng) ? '' : `Ese punto está fuera de las provincias de ${listaProvincias('y')}.`);
     const m = mapa.current;
     if (!m) return;
     if (!marca.current) {
@@ -52,9 +53,9 @@ export default function MapaSelector({ inicial, centro, onElegir, onCancelar }: 
   useEffect(() => {
     if (!contenedor.current) return;
     const m = L.map(contenedor.current, {
-      center: inicial ? [inicial.lat, inicial.lng] : (centro ?? CENTRO_VALENCIA),
+      center: inicial ? [inicial.lat, inicial.lng] : (centro ?? centroInicial()),
       zoom: inicial ? 17 : centro ? 12 : ZOOM_INICIAL,
-      maxBounds: LIMITES_NAVEGACION,
+      maxBounds: limitesNavegacion(),
     });
     const calles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,

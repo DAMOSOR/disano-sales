@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { provinciasActivas } from '../espacio/espacio';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useEmpresas } from '../empresas/EmpresasContext';
 import { useComercial } from '../comercial/ComercialContext';
@@ -123,9 +124,9 @@ export function ListaObras() {
           <input className="campo-busqueda espacio-arriba" type="search" placeholder="Buscar obra o municipio" aria-label="Buscar obra o municipio" value={consulta} onChange={(e) => setConsulta(e.target.value)} />
           <select className="campo-busqueda espacio-arriba" aria-label="Provincia de la obra" value={provincia} onChange={(e) => setProvincia(e.target.value)}>
             <option value="">Todas las provincias</option>
-            <option value="Valencia">Valencia</option>
-            <option value="Castellón">Castellón</option>
-            <option value="Albacete">Albacete</option>
+            {provinciasActivas().map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
           </select>
         </>
       )}

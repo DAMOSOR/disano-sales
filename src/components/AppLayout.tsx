@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useComercialOpcional } from '../comercial/ComercialContext';
 import { useAhora } from '../comercial/componentes/Recordatorios';
 import { vencido } from '../comercial/recordatorios';
+import { SelectorEspacio } from '../espacio/EspacioContext';
 import { BottomNav } from './BottomNav';
 import { useRuta } from '../ruta/ruta';
 import { Icono } from './Icono';
@@ -45,6 +46,7 @@ export function AppLayout() {
           </button>
         </div>
       </header>
+      <SelectorEspacio />
       {verAviso && (
         <div className="aviso-recordatorios" role="alert">
           <Link to="/recordatorios" onClick={() => setAvisoCerrado(tocan)}>

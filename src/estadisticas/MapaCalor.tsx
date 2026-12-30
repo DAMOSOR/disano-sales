@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from '../mapa/leafletGlobal';
 import 'leaflet/dist/leaflet.css';
-import { CENTRO_VALENCIA, LIMITES_NAVEGACION, ZOOM_INICIAL, ZOOM_MINIMO } from '../mapa/ambito';
+import { centroInicial, limitesNavegacion, ZOOM_INICIAL, ZOOM_MINIMO } from '../mapa/ambito';
 
 /** Colores de menos (azul) a más (rojo) concentración. */
 const COLORES: Array<[number, string]> = [
@@ -132,10 +132,10 @@ export default function MapaCalor({ puntos }: { puntos: Array<[number, number]> 
   useEffect(() => {
     if (!contenedor.current) return;
     const m = L.map(contenedor.current, {
-      center: CENTRO_VALENCIA,
+      center: centroInicial(),
       zoom: ZOOM_INICIAL,
       minZoom: ZOOM_MINIMO,
-      maxBounds: LIMITES_NAVEGACION,
+      maxBounds: limitesNavegacion(),
       maxBoundsViscosity: 0.8,
     });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
